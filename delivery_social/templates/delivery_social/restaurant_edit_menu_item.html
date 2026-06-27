@@ -1,0 +1,64 @@
+{% extends 'delivery_social/base.html' %}
+{% block title %}Edit Menu Item - Restaurant Dashboard{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto; width: 100%;">
+    <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.5rem;"><i class="fa-solid fa-pen-to-square" style="color: var(--accent);"></i> Edit Menu Item</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.95rem;">Modify the details for "{{ item.name }}". Changes are local to your restaurant.</p>
+
+    <div class="card fade-in">
+        <form method="POST">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label class="form-label">Food Item Name</label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                    <div class="form-feedback">{{ form.name.errors.0 }}</div>
+                {% endif %}
+            </div>
+            
+            <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Category</label>
+                    {{ form.category }}
+                    {% if form.category.errors %}
+                        <div class="form-feedback">{{ form.category.errors.0 }}</div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Price (₹)</label>
+                    {{ form.price }}
+                    {% if form.price.errors %}
+                        <div class="form-feedback">{{ form.price.errors.0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Prep Time (minutes)</label>
+                    {{ form.preparation_time }}
+                    {% if form.preparation_time.errors %}
+                        <div class="form-feedback">{{ form.preparation_time.errors.0 }}</div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Rating</label>
+                    {{ form.rating }}
+                    {% if form.rating.errors %}
+                        <div class="form-feedback">{{ form.rating.errors.0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
+                <a href="{% url 'restaurant_backend' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-accent" style="color: #0f111a;">
+                    <i class="fa-solid fa-check"></i> Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

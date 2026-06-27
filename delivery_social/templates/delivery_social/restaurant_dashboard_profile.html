@@ -1,0 +1,142 @@
+{% extends 'delivery_social/base.html' %}
+{% block title %}Restaurant Profile - Eat.exe{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto; width: 100%;">
+    <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.5rem;"><i class="fa-solid fa-shop" style="color: var(--accent);"></i> Restaurant Settings</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.95rem;">Configure your contact details, change security passwords, or cancel your partnership account.</p>
+
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+        
+        <!-- Profile Detail Edit Form -->
+        <div class="card fade-in">
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                <i class="fa-regular fa-id-card" style="color: var(--success);"></i> Update Restaurant Profile
+            </h3>
+            
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_profile">
+                
+                <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Restaurant Name</label>
+                        {{ profile_form.restaurant_name }}
+                        {% if profile_form.restaurant_name.errors %}
+                            <div class="form-feedback">{{ profile_form.restaurant_name.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">PIN Code</label>
+                        {{ profile_form.pin_code }}
+                        {% if profile_form.pin_code.errors %}
+                            <div class="form-feedback">{{ profile_form.pin_code.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Contact Email</label>
+                        {{ profile_form.email }}
+                        {% if profile_form.email.errors %}
+                            <div class="form-feedback">{{ profile_form.email.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Contact Phone</label>
+                        {{ profile_form.phone_number }}
+                        {% if profile_form.phone_number.errors %}
+                            <div class="form-feedback">{{ profile_form.phone_number.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Restaurant Physical Address</label>
+                    {{ profile_form.address }}
+                    {% if profile_form.address.errors %}
+                        <div class="form-feedback">{{ profile_form.address.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Profile Details
+                </button>
+            </form>
+        </div>
+
+        <!-- Security / Password Edit Form -->
+        <div class="card fade-in">
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                <i class="fa-solid fa-lock" style="color: var(--accent);"></i> Change Admin Password
+            </h3>
+            
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="change_password">
+                
+                {% for field in password_form %}
+                    <div class="form-group">
+                        <label class="form-label">{{ field.label }}</label>
+                        <input type="password" name="{{ field.html_name }}" required class="form-input" placeholder="••••••••">
+                        {% if field.errors %}
+                            <div class="form-feedback">{{ field.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                <button type="submit" class="btn btn-accent" style="margin-top: 0.5rem; color: #0f111a;">
+                    <i class="fa-solid fa-key"></i> Update Password
+                </button>
+            </form>
+        </div>
+
+        <!-- Danger Zone: Delete Account -->
+        <div class="card fade-in" style="border-color: rgba(239, 68, 68, 0.3); background: linear-gradient(180deg, var(--bg-surface) 0%, rgba(239, 68, 68, 0.02) 100%);">
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; color: var(--error);">
+                <i class="fa-solid fa-triangle-exclamation"></i> Danger Zone
+            </h3>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem; line-height: 1.5;">
+                Once you delete your partner account, your menu items, order archives, and all related records will be permanently deleted. This action is irreversible.
+            </p>
+            
+            <button class="btn btn-danger" onclick="confirmDelete()">
+                <i class="fa-solid fa-user-xmark"></i> Delete Restaurant Account
+            </button>
+            
+            <!-- Hidden Confirmation Dialog Modal -->
+            <div id="delete-modal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0,0,0,0.85); z-index: 1000; align-items: center; justify-content: center; padding: 1.5rem;">
+                <div class="card scale-in" style="max-width: 450px; width: 100%; border: 1px solid var(--error);">
+                    <h3 style="color: var(--error); margin-bottom: 0.75rem;"><i class="fa-solid fa-circle-exclamation"></i> Terminate Partnership?</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">
+                        This will permanently delete your restaurant partner account. Customers will no longer be able to buy your food.
+                    </p>
+                    
+                    <form method="POST" action="{% url 'delete_account' %}">
+                        {% csrf_token %}
+                        <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                            <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+                            <button type="submit" class="btn btn-danger">Confirm Delete</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function confirmDelete() {
+        const modal = document.getElementById('delete-modal');
+        modal.style.display = 'flex';
+    }
+    function closeDeleteModal() {
+        const modal = document.getElementById('delete-modal');
+        modal.style.display = 'none';
+    }
+</script>
+{% endblock %}

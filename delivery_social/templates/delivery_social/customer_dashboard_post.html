@@ -1,0 +1,265 @@
+{% extends 'delivery_social/base.html' %}
+{% load static %}
+
+{% block title %}Customer Dashboard - Post Stuff{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 2rem;">
+    <!-- Welcome Header -->
+    <div class="card glass-card scale-in" style="padding: 2rem; display: flex; align-items: center; justify-content: space-between; border-left: 4px solid var(--primary);">
+        <div>
+            <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary);">Hello, {{ user.customer_profile.name }}!</h2>
+            <p style="color: var(--text-secondary); font-size: 0.95rem; margin-top: 0.25rem;">Welcome to your Eat.exe dashboard. Share reviews, browse foods, or place an order.</p>
+        </div>
+        <div style="text-align: right; display: flex; gap: 1rem;">
+            <a href="{% url 'order_food' %}" class="btn btn-primary">
+                <i class="fa-solid fa-cart-shopping"></i> Order Food Now
+            </a>
+        </div>
+    </div>
+
+    <!-- Layout of Feed and Quick stats -->
+    <div style="display: grid; grid-template-columns: 1fr 300px; gap: 2rem; align-items: start;">
+        <!-- Primary Feed panel -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <!-- Create Post Card -->
+            <div class="create-post-card">
+                <h3 style="margin-bottom: 1rem; font-weight: 700; font-size: 1.1rem; color: var(--text-primary);">
+                    <i class="fa-solid fa-pen-nib" style="color: var(--primary);"></i> Share something new!
+                </h3>
+                <form method="POST" action="{% url 'create_post' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    
+                    <div class="form-group">
+                        <textarea name="content" required class="form-input" rows="3" placeholder="Discovered a new restaurant or delicious meal? Post about it!"></textarea>
+                    </div>
+                    
+                    <div style="display: flex; gap: 1rem; align-items: center; justify-content: space-between; margin-top: 0.75rem;">
+                        <div class="file-upload-wrapper" style="width: auto; flex-grow: 1; max-width: 200px;">
+                            <label class="file-upload-label" style="padding: 0.4rem 0.85rem; font-size: 0.85rem;">
+                                <i class="fa-solid fa-camera" style="color: var(--success);"></i> Add Food Photo
+                                <input type="file" name="image" accept="image/*" onchange="previewDashboardImage(this)">
+                            </label>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1.25rem; font-size: 0.9rem;">
+                            <span>Post Stuff</span> <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                    <div id="dashboard-preview-container" style="display: none; margin-top: 1rem; border-radius: var(--border-radius-sm); overflow: hidden; border: 1px solid var(--border-color); max-height: 120px;">
+                        <img id="dashboard-preview" src="#" alt="Preview" style="width: 100%; height: auto; object-fit: cover;">
+                    </div>
+                </form>
+            </div>
+
+            <!-- Feed Section -->
+            <h3 style="font-weight: 700; font-size: 1.2rem; color: var(--text-primary); margin-top: 1rem;">Community Feed</h3>
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                {% if not posts %}
+                    <div class="card" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                        <p>No posts on the feed yet.</p>
+                    </div>
+                {% else %}
+                    {% for post in posts %}
+                        <article class="post-card fade-in">
+                            <div class="post-header">
+                                <div class="user-avatar" style="width: 32px; height: 32px; font-size: 0.8rem;">
+                                    {% if post.author.is_restaurant %}R{% else %}U{% endif %}
+                                </div>
+                                <div class="post-author-meta">
+                                    <span class="post-author-name" style="font-size: 0.9rem;">
+                                        {% if post.author.is_restaurant %}
+                                            <span style="color: var(--accent);"><i class="fa-solid fa-utensils"></i> {{ post.author.restaurant_profile.restaurant_name }}</span>
+                                        {% else %}
+                                            {{ post.author.customer_profile.name|default:post.author.username }}
+                                        {% endif %}
+                                    </span>
+                                    <span class="post-time" style="font-size: 0.7rem;">{{ post.created_at|timesince }} ago</span>
+                                </div>
+                            </div>
+                            
+                            <div class="post-body" style="font-size: 0.9rem; padding: 0 1.25rem 0.75rem;">
+                                <p>{{ post.content }}</p>
+                            </div>
+                            
+                            {% if post.image %}
+                                <div class="post-image-container" style="max-height: 350px;">
+                                    <img src="{{ post.image.url }}" alt="Food Photo" class="post-image">
+                                </div>
+                            {% endif %}
+                            
+                            <div class="post-actions" style="padding: 0.5rem 1.25rem; font-size: 0.85rem;">
+                                <button type="button" class="action-btn {% if user in post.likes.all %}liked{% endif %}" onclick="toggleLikeDashboard(this, {{ post.id }})">
+                                    <i class="fa-{% if user in post.likes.all %}solid{% else %}regular{% endif %} fa-heart"></i>
+                                    <span class="likes-count">{{ post.likes.count }}</span>
+                                </button>
+                                <button type="button" class="action-btn" onclick="toggleCommentsDrawerDashboard({{ post.id }})">
+                                    <i class="fa-regular fa-comment"></i>
+                                    <span>{{ post.comments.count }}</span>
+                                </button>
+                            </div>
+
+                            <!-- Comment Drawer -->
+                            <div class="post-comments" id="comments-drawer-dashboard-{{ post.id }}" style="display: none;">
+                                <div class="comment-list" id="comment-list-dashboard-{{ post.id }}" style="max-height: 180px;">
+                                    {% for comment in post.comments.all %}
+                                        <div class="comment-item" style="padding: 0.4rem 0.6rem; margin-bottom: 0.25rem;">
+                                            <div class="comment-meta">
+                                                <span class="comment-author" style="color: var(--primary-hover); font-size: 0.8rem;">
+                                                    {{ comment.author.customer_profile.name|default:comment.author.username }}
+                                                </span>
+                                                <span class="comment-time" style="font-size: 0.65rem;">{{ comment.created_at|timesince }} ago</span>
+                                            </div>
+                                            <div class="comment-text" style="font-size: 0.8rem;">{{ comment.content }}</div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                <form class="comment-input-form" onsubmit="submitCommentDashboard(event, {{ post.id }})">
+                                    {% csrf_token %}
+                                    <input type="text" name="content" required placeholder="Type comment..." class="form-input" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;">
+                                    <button type="submit" class="btn btn-primary" style="padding: 0.4rem 0.85rem; font-size: 0.8rem;">
+                                        <i class="fa-solid fa-paper-plane"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </article>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Sidebar Panel info -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <!-- Customer profile details -->
+            <div class="card">
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem;"><i class="fa-solid fa-circle-user" style="color: var(--primary);"></i> Account Details</h3>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.9rem;">
+                    <div>
+                        <span style="color: var(--text-muted); display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 600;">Full Name</span>
+                        <strong>{{ user.customer_profile.name }}</strong>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-muted); display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 600;">Phone Number</span>
+                        <strong>{{ user.phone_number|default:"Not Provided" }}</strong>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-muted); display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 600;">Email Address</span>
+                        <strong>{{ user.email|default:"Not Provided" }}</strong>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-muted); display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 600;">Delivery Address</span>
+                        <strong style="font-size: 0.85rem;">{{ user.customer_profile.address }} (PIN: {{ user.customer_profile.pin_code }})</strong>
+                    </div>
+                </div>
+                <a href="{% url 'user_profile' %}" class="btn btn-secondary" style="width: 100%; margin-top: 1.25rem; font-size: 0.85rem; padding: 0.5rem;">
+                    <i class="fa-solid fa-user-pen"></i> Edit Settings
+                </a>
+            </div>
+            
+            <!-- Quick help banner -->
+            <div class="card" style="background: linear-gradient(135deg, var(--bg-surface), rgba(255, 87, 51, 0.05));">
+                <h4 style="color: var(--accent); margin-bottom: 0.5rem;"><i class="fa-solid fa-lightbulb"></i> Food Ordering Tip</h4>
+                <p style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;">
+                    Filter items by speed to get your meals as fast as possible. We rank preparation speed in minutes!
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function previewDashboardImage(input) {
+        const previewContainer = document.getElementById('dashboard-preview-container');
+        const preview = document.getElementById('dashboard-preview');
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                preview.src = e.target.result;
+                previewContainer.style.display = 'block';
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function toggleCommentsDrawerDashboard(postId) {
+        const drawer = document.getElementById(`comments-drawer-dashboard-${postId}`);
+        if (drawer.style.display === 'none' || !drawer.style.display) {
+            drawer.style.display = 'block';
+        } else {
+            drawer.style.display = 'none';
+        }
+    }
+
+    function toggleLikeDashboard(btn, postId) {
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        fetch(`/post/${postId}/like/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            const countSpan = btn.querySelector('.likes-count');
+            const icon = btn.querySelector('i');
+            countSpan.textContent = data.likes_count;
+            if (data.liked) {
+                btn.classList.add('liked');
+                icon.className = 'fa-solid fa-heart';
+            } else {
+                btn.classList.remove('liked');
+                icon.className = 'fa-regular fa-heart';
+            }
+        })
+        .catch(err => console.error(err));
+    }
+
+    function submitCommentDashboard(event, postId) {
+        event.preventDefault();
+        const form = event.target;
+        const input = form.querySelector('[name=content]');
+        const content = input.value.trim();
+        if (!content) return;
+        
+        const csrfToken = form.querySelector('[name=csrfmiddlewaretoken]').value;
+        const formData = new FormData();
+        formData.append('content', content);
+        
+        fetch(`/post/${postId}/comment/`, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const commentList = document.getElementById(`comment-list-dashboard-${postId}`);
+                const commentDiv = document.createElement('div');
+                commentDiv.className = 'comment-item fade-in';
+                commentDiv.style = 'padding: 0.4rem 0.6rem; margin-bottom: 0.25rem;';
+                commentDiv.innerHTML = `
+                    <div class="comment-meta">
+                        <span class="comment-author" style="color: var(--primary-hover); font-size: 0.8rem;">${data.comment.author_display}</span>
+                        <span class="comment-time" style="font-size: 0.65rem;">${data.comment.created_at}</span>
+                    </div>
+                    <div class="comment-text" style="font-size: 0.8rem;">${data.comment.content}</div>
+                `;
+                commentList.appendChild(commentDiv);
+                input.value = '';
+                
+                const commentsBtn = form.closest('.post-card').querySelector('.post-actions button:last-child span');
+                const currentCount = parseInt(commentsBtn.textContent) || 0;
+                commentsBtn.textContent = currentCount + 1;
+            }
+        })
+        .catch(err => console.error(err));
+    }
+</script>
+{% endblock %}

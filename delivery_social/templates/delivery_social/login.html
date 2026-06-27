@@ -1,0 +1,95 @@
+{% extends 'delivery_social/base.html' %}
+{% load static %}
+
+{% block title %}Login - Eat.exe{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card scale-in">
+        
+        <div class="auth-header">
+            <span style="font-size: 2.5rem; color: var(--primary);"><i class="fa-solid fa-cookie-bite"></i></span>
+            <h2 style="font-size: 1.8rem; font-weight: 800; margin-top: 0.5rem; background: linear-gradient(135deg, var(--text-primary), var(--text-secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Sign in to Eat.exe</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">Food Delivery & Social Networking</p>
+        </div>
+        
+        <!-- Toggle Customer / Restaurant Login -->
+        <div class="auth-toggle-container">
+            <button type="button" class="auth-toggle-btn {% if role == 'customer' %}active{% endif %}" id="toggle-customer">
+                <i class="fa-solid fa-user"></i> Customer
+            </button>
+            <button type="button" class="auth-toggle-btn {% if role == 'restaurant' %}active{% endif %}" id="toggle-restaurant">
+                <i class="fa-solid fa-store"></i> Restaurant
+            </button>
+        </div>
+        
+        <form method="POST" id="auth-form" class="fade-in">
+            {% csrf_token %}
+            <input type="hidden" name="role" id="login-role" value="{{ role }}">
+            
+            <div class="form-group">
+                <label for="username" class="form-label" id="username-label">Username, Email or Phone</label>
+                <input type="text" name="username" id="username" required class="form-input" placeholder="e.g. customer@mail.com or +123456789">
+            </div>
+            
+            <div class="form-group" style="margin-bottom: 1.75rem;">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" name="password" id="password" required class="form-input" placeholder="••••••••">
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.9rem; font-size: 1rem; margin-bottom: 1.5rem;">
+                <span>Sign In</span> <i class="fa-solid fa-arrow-right-to-bracket"></i>
+            </button>
+        </form>
+        
+        <div style="text-align: center; font-size: 0.9rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
+            <p style="color: var(--text-secondary);">Don't have an account?</p>
+            <div style="margin-top: 0.75rem; display: flex; gap: 0.75rem; justify-content: center;">
+                <a href="{% url 'register_customer' %}" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.85rem;" id="reg-customer-link">
+                    <i class="fa-solid fa-user-plus"></i> Customer Join
+                </a>
+                <a href="{% url 'register_restaurant' %}" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.85rem;" id="reg-restaurant-link">
+                    <i class="fa-solid fa-store-slash"></i> Partner Join
+                </a>
+            </div>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const toggleCustomer = document.getElementById('toggle-customer');
+        const toggleRestaurant = document.getElementById('toggle-restaurant');
+        const loginRole = document.getElementById('login-role');
+        const usernameLabel = document.getElementById('username-label');
+        const usernameInput = document.getElementById('username');
+        const authForm = document.getElementById('auth-form');
+
+        function setRole(role) {
+            loginRole.value = role;
+            if (role === 'customer') {
+                toggleCustomer.classList.add('active');
+                toggleRestaurant.classList.remove('active');
+                usernameLabel.innerText = "Username, Email or Phone";
+                usernameInput.placeholder = "e.g. customer@mail.com or +123456789";
+            } else {
+                toggleCustomer.classList.remove('active');
+                toggleRestaurant.classList.add('active');
+                usernameLabel.innerText = "Restaurant Username, Email or Phone";
+                usernameInput.placeholder = "e.g. bistro@mail.com or partner_code";
+            }
+            
+            // Re-trigger fade-in animation
+            authForm.style.animation = 'none';
+            authForm.offsetHeight; /* trigger reflow */
+            authForm.style.animation = 'fadeIn var(--transition-normal) forwards';
+        }
+
+        toggleCustomer.addEventListener('click', () => setRole('customer'));
+        toggleRestaurant.addEventListener('click', () => setRole('restaurant'));
+    });
+</script>
+{% endblock %}

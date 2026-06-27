@@ -1,0 +1,212 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Eat.exe - Food Delivery & Social Feed{% endblock %}</title>
+    
+    <!-- FontAwesome & Outfit Google Font -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- Messages / Toast Notifications -->
+    <div class="messages-container" id="toast-container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="toast {% if message.tags == 'success' %}toast-success{% else %}toast-error{% endif %} shadow-lg">
+                    {% if message.tags == 'success' %}
+                        <i class="fa-solid fa-circle-check"></i>
+                    {% else %}
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                    {% endif %}
+                    <span>{{ message }}</span>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <div class="app-container">
+        
+        <!-- Top Nav (Mobile only) -->
+        <header class="top-nav">
+            <a href="{% url 'home' %}" class="sidebar-brand" style="padding: 0; text-decoration: none; color: inherit;">
+                <span class="brand-icon"><i class="fa-solid fa-pizza-slice"></i></span>
+                <span class="brand-text">Eat.exe</span>
+            </a>
+            <button class="btn btn-secondary" id="mobile-toggle" style="padding: 0.5rem 0.75rem;">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </header>
+
+        <!-- Sidebar Navigation -->
+        {% if user.is_authenticated %}
+        <aside class="sidebar" id="app-sidebar">
+            <a href="{% url 'home' %}" class="sidebar-brand" style="text-decoration: none; color: inherit;">
+                <span class="brand-icon"><i class="fa-solid fa-pizza-slice"></i></span>
+                <span class="brand-text">Eat.exe</span>
+            </a>
+            
+            <ul class="sidebar-menu">
+                {% if user.is_superuser %}
+                    <li class="menu-label">Admin Control</li>
+                    <li class="menu-item {% if active_page == 'admin_dashboard' %}active{% endif %}">
+                        <a href="{% url 'custom_admin' %}" class="menu-link">
+                            <i class="fa-solid fa-screwdriver-wrench"></i>
+                            <span>Admin Panel</span>
+                        </a>
+                    </li>
+                {% endif %}
+                {% if user.is_customer %}
+                    <li class="menu-label">Customer Area</li>
+                    <li class="menu-item {% if active_page == 'post_stuff' %}active{% endif %}">
+                        <a href="{% url 'user_backend' %}" class="menu-link">
+                            <i class="fa-solid fa-square-plus"></i>
+                            <span>Post Stuff</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'order_food' %}active{% endif %}">
+                        <a href="{% url 'order_food' %}" class="menu-link">
+                            <i class="fa-solid fa-utensils"></i>
+                            <span>Order Food</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'manage_profile' %}active{% endif %}">
+                        <a href="{% url 'user_profile' %}" class="menu-link">
+                            <i class="fa-solid fa-user-gear"></i>
+                            <span>Manage Profile</span>
+                        </a>
+                    </li>
+                {% elif user.is_restaurant %}
+                    <li class="menu-label">Restaurant Control</li>
+                    <li class="menu-item {% if active_page == 'menu_management' %}active{% endif %}">
+                        <a href="{% url 'restaurant_backend' %}" class="menu-link">
+                            <i class="fa-solid fa-list-check"></i>
+                            <span>Manage Menu</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'post_stuff' %}active{% endif %}">
+                        <a href="{% url 'restaurant_post' %}" class="menu-link">
+                            <i class="fa-solid fa-square-plus"></i>
+                            <span>Post Stuff</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'orders' %}active{% endif %}">
+                        <a href="{% url 'restaurant_orders' %}" class="menu-link">
+                            <i class="fa-solid fa-receipt"></i>
+                            <span>View Orders</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'manage_profile' %}active{% endif %}">
+                        <a href="{% url 'restaurant_profile' %}" class="menu-link">
+                            <i class="fa-solid fa-shop"></i>
+                            <span>Restaurant Profile</span>
+                        </a>
+                    </li>
+                {% endif %}
+
+                <li class="menu-label">Community</li>
+                <li class="menu-item {% if active_page == 'feed' %}active{% endif %}">
+                    <a href="{% url 'social_feed' %}" class="menu-link">
+                        <i class="fa-solid fa-hashtag"></i>
+                        <span>Social Feed</span>
+                    </a>
+                </li>
+            </ul>
+            
+            <div class="sidebar-user">
+                {% if user.is_superuser %}
+                    <a href="{% url 'custom_admin' %}" class="user-avatar-link" style="display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: inherit; flex-grow: 1; overflow: hidden;">
+                {% elif user.is_restaurant %}
+                    <a href="{% url 'restaurant_profile' %}" class="user-avatar-link" style="display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: inherit; flex-grow: 1; overflow: hidden;">
+                {% else %}
+                    <a href="{% url 'user_profile' %}" class="user-avatar-link" style="display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: inherit; flex-grow: 1; overflow: hidden;">
+                {% endif %}
+                    <div class="user-avatar" style="flex-shrink: 0;">
+                        {% if user.is_superuser %}
+                            A
+                        {% elif user.is_restaurant %}
+                            R
+                        {% else %}
+                            U
+                        {% endif %}
+                    </div>
+                    <div class="user-info">
+                        <div class="user-name" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">{{ user }}</div>
+                        <div class="user-role">
+                            {% if user.is_superuser %}Administrator{% elif user.is_restaurant %}Restaurant Admin{% else %}Customer{% endif %}
+                        </div>
+                    </div>
+                </a>
+                <a href="{% url 'logout' %}" class="logout-btn" title="Log Out" style="flex-shrink: 0;">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </a>
+            </div>
+        </aside>
+        {% endif %}
+        
+        <!-- Main Panel Content -->
+        <main class="main-content fade-in">
+            {% block content %}
+            {% endblock %}
+        </main>
+        
+    </div>
+
+    <!-- Global Javascript Interactions -->
+    <script>
+        // Dismiss alert toasts after 4 seconds
+        document.addEventListener('DOMContentLoaded', () => {
+            const toasts = document.querySelectorAll('.toast');
+            toasts.forEach(toast => {
+                setTimeout(() => {
+                    toast.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(100px)';
+                    setTimeout(() => toast.remove(), 500);
+                }, 4000);
+            });
+            
+            // Mobile Sidebar Toggle
+            const toggleBtn = document.getElementById('mobile-toggle');
+            const sidebar = document.getElementById('app-sidebar');
+            if (toggleBtn && sidebar) {
+                toggleBtn.addEventListener('click', () => {
+                    sidebar.classList.toggle('open');
+                });
+                
+                // Close sidebar when clicking outside of it on mobile
+                document.addEventListener('click', (e) => {
+                    if (!sidebar.contains(e.target) && !toggleBtn.contains(e.target)) {
+                        sidebar.classList.remove('open');
+                    }
+                });
+            }
+
+            // Auto-reloader script
+            let currentStartTime = null;
+            function pollServer() {
+                fetch('/api/server-info/')
+                    .then(res => res.json())
+                    .then(data => {
+                        if (currentStartTime === null) {
+                            currentStartTime = data.start_time;
+                        } else if (currentStartTime !== data.start_time) {
+                            window.location.reload();
+                        }
+                    })
+                    .catch(err => {
+                        currentStartTime = 'restarting';
+                    });
+            }
+            setInterval(pollServer, 1500);
+        });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,177 @@
+{% extends 'delivery_social/base.html' %}
+{% load static %}
+
+{% block title %}Order Food - Eat.exe{% endblock %}
+
+{% block content %}
+<div class="order-layout">
+    
+    <!-- Left panel: Catalog of food -->
+    <div>
+        <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.5rem;"><i class="fa-solid fa-cookie-bite" style="color: var(--primary);"></i> Find Your Favorite Meals</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.95rem;">Order from local top-tier restaurant partners in your area.</p>
+        
+        <!-- Filters Bar -->
+        <section class="filters-bar fade-in">
+            <form method="GET" action="{% url 'order_food' %}" id="filter-form">
+                <div class="filters-grid">
+                    <!-- Search Input -->
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" style="font-size: 0.8rem;">Search Menu</label>
+                        <input type="text" name="search" value="{{ filters.search }}" placeholder="Search food..." class="form-input" style="padding: 0.6rem 0.85rem;">
+                    </div>
+                    
+                    <!-- Category Filter -->
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" style="font-size: 0.8rem;">Category</label>
+                        <select name="category" class="form-input" style="padding: 0.6rem 0.85rem;">
+                            <option value="">All Categories</option>
+                            {% for cat in categories %}
+                                <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Max Price -->
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" style="font-size: 0.8rem;">Max Price (₹)</label>
+                        <input type="number" step="0.01" name="max_price" value="{{ filters.max_price }}" placeholder="Max Price" class="form-input" style="padding: 0.6rem 0.85rem;">
+                    </div>
+                    
+                    <!-- Rating -->
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" style="font-size: 0.8rem;">Min Rating</label>
+                        <input type="number" step="0.1" name="min_rating" min="1" max="5" value="{{ filters.min_rating }}" placeholder="e.g. 4.0" class="form-input" style="padding: 0.6rem 0.85rem;">
+                    </div>
+                    
+                    <!-- Preparation Speed -->
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" style="font-size: 0.8rem;">Max Speed (mins)</label>
+                        <input type="number" name="max_speed" value="{{ filters.max_speed }}" placeholder="e.g. 20 min" class="form-input" style="padding: 0.6rem 0.85rem;">
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1.25rem;">
+                    <a href="{% url 'order_food' %}" class="btn btn-secondary" style="padding: 0.5rem 1.25rem; font-size: 0.85rem;">Reset Filters</a>
+                    <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1.25rem; font-size: 0.85rem;">
+                        <i class="fa-solid fa-filter"></i> Apply Filters
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Food Catalog Grid -->
+        <section class="food-grid">
+            {% if not food_items %}
+                <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 4rem 1.5rem; color: var(--text-secondary);">
+                    <i class="fa-solid fa-triangle-exclamation" style="font-size: 3rem; color: var(--border-color); margin-bottom: 1rem;"></i>
+                    <p>No food items match your filters. Try resetting or adjusting them.</p>
+                </div>
+            {% else %}
+                {% for item in food_items %}
+                    <article class="food-card scale-in">
+                        <div class="food-card-img">
+                            {% if item.image %}
+                                <img src="{{ item.image.url }}" alt="{{ item.name }}" style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; z-index: 1;">
+                            {% endif %}
+                            <span class="food-category-badge" style="z-index: 2;">{{ item.category }}</span>
+                            <span class="food-rating-badge" style="z-index: 2;"><i class="fa-solid fa-star"></i> {{ item.rating }}</span>
+                            {% if not item.image %}
+                                <span style="font-size: 3rem; color: rgba(255,255,255,0.06);"><i class="fa-solid fa-burger"></i></span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="food-info">
+                            <h3 class="food-title">{{ item.name }}</h3>
+                            <div class="food-price">₹{{ item.price }}</div>
+                            
+                            <div class="food-stats">
+                                <span><i class="fa-regular fa-clock"></i> {{ item.preparation_time }} mins</span>
+                                <span><i class="fa-solid fa-store"></i> {{ item.restaurants.count }} Sellers</span>
+                            </div>
+                            
+                            <!-- Order Form for item -->
+                            <form method="POST" action="{% url 'order_food' %}" class="restaurant-options">
+                                {% csrf_token %}
+                                <input type="hidden" name="item_id" value="{{ item.id }}">
+                                
+                                <div class="form-group" style="margin-bottom: 0.75rem;">
+                                    <label class="form-label" style="font-size: 0.75rem;">Select Restaurant</label>
+                                    <select name="restaurant_id" required class="form-input" style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+                                        {% for rest in item.restaurants.all %}
+                                            <option value="{{ rest.id }}">{{ rest.restaurant_name }} ({{ rest.pin_code }})</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <input type="number" name="quantity" min="1" value="1" class="form-input" style="width: 70px; padding: 0.4rem 0.6rem; text-align: center; font-size: 0.85rem;">
+                                    <button type="submit" class="btn btn-primary" style="flex-grow: 1; padding: 0.4rem 0.85rem; font-size: 0.85rem;">
+                                        <i class="fa-solid fa-cart-shopping"></i> Order
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </article>
+                {% endfor %}
+            {% endif %}
+        </section>
+    </div>
+    
+    <!-- Right panel: Order history summary -->
+    <div style="position: sticky; top: 2rem;">
+        <div class="card" style="padding: 1.5rem;">
+            <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                <i class="fa-solid fa-history" style="color: var(--primary);"></i> Order History
+            </h3>
+            
+            {% if not orders %}
+                <div style="text-align: center; padding: 2rem; color: var(--text-secondary); font-size: 0.9rem;">
+                    <i class="fa-solid fa-receipt" style="font-size: 2rem; color: var(--border-color); margin-bottom: 0.5rem;"></i>
+                    <p>You haven't placed any orders yet.</p>
+                </div>
+            {% else %}
+                <div class="order-history-list" style="max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; padding-right: 0.25rem;">
+                    {% for order in orders %}
+                        <div class="order-history-item" style="border: 1px solid var(--border-color); padding: 1rem; border-radius: var(--border-radius-sm); background-color: var(--bg-base);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary);">Order #{{ order.id }}</span>
+                                <span class="status-badge {% if order.status == 'Pending' %}status-pending{% elif order.status == 'Preparing' %}status-preparing{% elif order.status == 'Out for Delivery' %}status-delivery{% elif order.status == 'Cancelled' or order.status == 'Declined' %}status-cancelled{% else %}status-delivered{% endif %}">
+                                    {{ order.status }}
+                                </span>
+                            </div>
+                            
+                            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                                <span><i class="fa-solid fa-store"></i> {{ order.restaurant.restaurant_name }}</span>
+                                <br>
+                                <span>Ordered: {{ order.created_at|date:"M d, g:i A" }}</span>
+                            </div>
+                            
+                            <div style="border-top: 1px dashed var(--border-color); padding-top: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+                                <div style="font-size: 0.8rem;">
+                                    {% for item in order.order_items.all %}
+                                        <span>{{ item.quantity }}x {{ item.food_item.name }}</span><br>
+                                    {% endfor %}
+                                </div>
+                                <strong style="color: var(--primary); font-size: 0.95rem;">₹{{ order.total_amount }}</strong>
+                            </div>
+
+                            {% if order.status == 'Pending' or order.status == 'Preparing' %}
+                                <div style="margin-top: 0.75rem; text-align: right; border-top: 1px solid var(--border-color); padding-top: 0.5rem;">
+                                    <form method="POST" action="{% url 'cancel_order' order.id %}" onsubmit="return confirm('Are you sure you want to cancel Order #{{ order.id }}?')">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger" style="padding: 0.25rem 0.6rem; font-size: 0.75rem; border-radius: var(--border-radius-sm);">
+                                            <i class="fa-solid fa-ban"></i> Cancel Order
+                                        </button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

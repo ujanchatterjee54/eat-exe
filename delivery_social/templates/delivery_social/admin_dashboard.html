@@ -1,0 +1,231 @@
+{% extends 'delivery_social/base.html' %}
+{% block title %}Admin Dashboard - Eat.exe{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 2.5rem;">
+    <!-- Dashboard Header -->
+    <div class="card glass-card scale-in" style="padding: 2rem; border-left: 4px solid var(--primary);">
+        <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary);">
+            <i class="fa-solid fa-screwdriver-wrench" style="color: var(--primary);"></i> Site Administration
+        </h2>
+        <p style="color: var(--text-secondary); font-size: 0.95rem; margin-top: 0.25rem;">
+            Superuser Control Panel. Manage customers, restaurant partners, and track platform-wide food orders.
+        </p>
+    </div>
+
+    <!-- Stats summary -->
+    <div class="dashboard-grid">
+        <div class="card">
+            <h4 style="color: var(--text-secondary); font-size: 0.85rem; text-transform: uppercase;">Total Customers</h4>
+            <span style="font-size: 2.2rem; font-weight: 800; color: var(--success);">{{ customers.count }}</span>
+        </div>
+        <div class="card">
+            <h4 style="color: var(--text-secondary); font-size: 0.85rem; text-transform: uppercase;">Total Restaurants</h4>
+            <span style="font-size: 2.2rem; font-weight: 800; color: var(--accent);">{{ restaurants.count }}</span>
+        </div>
+        <div class="card">
+            <h4 style="color: var(--text-secondary); font-size: 0.85rem; text-transform: uppercase;">Total Orders</h4>
+            <span style="font-size: 2.2rem; font-weight: 800; color: var(--primary);">{{ orders.count }}</span>
+        </div>
+    </div>
+
+    <!-- Customers Management -->
+    <div class="card fade-in">
+        <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+            <i class="fa-solid fa-users" style="color: var(--success);"></i> Manage Customers
+        </h3>
+        
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-secondary);">
+                        <th style="padding: 0.75rem;">Username</th>
+                        <th style="padding: 0.75rem;">Name</th>
+                        <th style="padding: 0.75rem;">Contact Info</th>
+                        <th style="padding: 0.75rem;">Address</th>
+                        <th style="padding: 0.75rem; text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for customer in customers %}
+                        <tr style="border-bottom: 1px solid var(--border-color);" class="table-row-hover">
+                            <td style="padding: 0.75rem; font-weight: 600;">{{ customer.username }}</td>
+                            <td style="padding: 0.75rem;">{{ customer.customer_profile.name }}</td>
+                            <td style="padding: 0.75rem; font-size: 0.8rem; color: var(--text-secondary);">
+                                <span><i class="fa-regular fa-envelope"></i> {{ customer.email|default:"N/A" }}</span><br>
+                                <span><i class="fa-solid fa-phone"></i> {{ customer.phone_number|default:"N/A" }}</span>
+                            </td>
+                            <td style="padding: 0.75rem; font-size: 0.8rem; color: var(--text-secondary);">
+                                {{ customer.customer_profile.address }} (PIN: {{ customer.customer_profile.pin_code }})
+                            </td>
+                            <td style="padding: 0.75rem; text-align: right; display: flex; gap: 0.5rem; justify-content: flex-end;">
+                                <button class="btn btn-secondary" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;" onclick="openPasswordModal({{ customer.id }}, '{{ customer.username }}')">
+                                    <i class="fa-solid fa-key"></i> Pass
+                                </button>
+                                <form method="POST" action="{% url 'admin_delete_user' customer.id %}" onsubmit="return confirm('Delete customer account {{ customer.username }}?')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;">
+                                        <i class="fa-solid fa-trash-can"></i> Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-secondary);">No customer accounts found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Restaurants Management -->
+    <div class="card fade-in">
+        <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+            <i class="fa-solid fa-store" style="color: var(--accent);"></i> Manage Restaurant Partners
+        </h3>
+        
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-secondary);">
+                        <th style="padding: 0.75rem;">Username</th>
+                        <th style="padding: 0.75rem;">Restaurant Name</th>
+                        <th style="padding: 0.75rem;">Contact Info</th>
+                        <th style="padding: 0.75rem;">Address</th>
+                        <th style="padding: 0.75rem; text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rest in restaurants %}
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 0.75rem; font-weight: 600;">{{ rest.username }}</td>
+                            <td style="padding: 0.75rem; color: var(--accent);">{{ rest.restaurant_profile.restaurant_name }}</td>
+                            <td style="padding: 0.75rem; font-size: 0.8rem; color: var(--text-secondary);">
+                                <span><i class="fa-regular fa-envelope"></i> {{ rest.email|default:"N/A" }}</span><br>
+                                <span><i class="fa-solid fa-phone"></i> {{ rest.phone_number|default:"N/A" }}</span>
+                            </td>
+                            <td style="padding: 0.75rem; font-size: 0.8rem; color: var(--text-secondary);">
+                                {{ rest.restaurant_profile.address }} (PIN: {{ rest.restaurant_profile.pin_code }})
+                            </td>
+                            <td style="padding: 0.75rem; text-align: right; display: flex; gap: 0.5rem; justify-content: flex-end;">
+                                <button class="btn btn-secondary" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;" onclick="openPasswordModal({{ rest.id }}, '{{ rest.username }}')">
+                                    <i class="fa-solid fa-key"></i> Pass
+                                </button>
+                                <form method="POST" action="{% url 'admin_delete_user' rest.id %}" onsubmit="return confirm('Delete restaurant account {{ rest.username }}?')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;">
+                                        <i class="fa-solid fa-trash-can"></i> Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-secondary);">No restaurant accounts found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Platforms Orders Monitor -->
+    <div class="card fade-in">
+        <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+            <i class="fa-solid fa-receipt" style="color: var(--primary);"></i> Platform Order History Monitor
+        </h3>
+        
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-secondary);">
+                        <th style="padding: 0.75rem;">Order ID</th>
+                        <th style="padding: 0.75rem;">Customer</th>
+                        <th style="padding: 0.75rem;">Restaurant</th>
+                        <th style="padding: 0.75rem;">Total</th>
+                        <th style="padding: 0.75rem;">Created At</th>
+                        <th style="padding: 0.75rem; text-align: right;">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 0.75rem; font-weight: 700;">#{{ order.id }}</td>
+                            <td style="padding: 0.75rem;">{{ order.customer.name }}</td>
+                            <td style="padding: 0.75rem; color: var(--accent);">{{ order.restaurant.restaurant_name }}</td>
+                            <td style="padding: 0.75rem; font-weight: 700; color: var(--primary);">₹{{ order.total_amount }}</td>
+                            <td style="padding: 0.75rem; font-size: 0.8rem; color: var(--text-secondary);">{{ order.created_at|date:"M d, Y - g:i A" }}</td>
+                            <td style="padding: 0.75rem; text-align: right;">
+                                <span class="status-badge {% if order.status == 'Pending' %}status-pending{% elif order.status == 'Preparing' %}status-preparing{% elif order.status == 'Out for Delivery' %}status-delivery{% elif order.status == 'Cancelled' %}status-danger{% elif order.status == 'Declined' %}status-danger{% else %}status-delivered{% endif %}" style="font-size: 0.75rem; padding: 0.2rem 0.6rem;">
+                                    {{ order.status }}
+                                </span>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-secondary);">No orders placed yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Change Password Modal Dialog -->
+<div id="password-modal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0,0,0,0.85); z-index: 1000; align-items: center; justify-content: center; padding: 1.5rem;">
+    <div class="card scale-in" style="max-width: 420px; width: 100%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+            <h3 style="font-weight: 700; font-size: 1.2rem;"><i class="fa-solid fa-key" style="color: var(--accent);"></i> Reset User Password</h3>
+            <button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; border-radius: 50%;" onclick="closePasswordModal()">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        
+        <form method="POST" id="password-form">
+            {% csrf_token %}
+            <div style="margin-bottom: 1.25rem;">
+                <span style="color: var(--text-secondary); font-size: 0.9rem;">Target Account:</span>
+                <strong id="modal-username" style="color: var(--primary); font-size: 1rem; display: block; margin-top: 0.25rem;">username</strong>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">New Password</label>
+                <input type="password" name="new_password" required minlength="6" class="form-input" placeholder="Min 6 characters">
+            </div>
+            
+            <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1.5rem;">
+                <button type="button" class="btn btn-secondary" onclick="closePasswordModal()">Cancel</button>
+                <button type="submit" class="btn btn-accent" style="color: #0f111a;">Save Password</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .status-danger { background-color: rgba(239, 68, 68, 0.15); color: var(--error); }
+    .table-row-hover:hover { background-color: var(--bg-surface-hover); }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openPasswordModal(userId, username) {
+        const modal = document.getElementById('password-modal');
+        const usernameSpan = document.getElementById('modal-username');
+        const form = document.getElementById('password-form');
+        
+        usernameSpan.textContent = username;
+        form.action = `/admin/user/change-password/${userId}/`;
+        
+        modal.style.display = 'flex';
+    }
+    
+    function closePasswordModal() {
+        const modal = document.getElementById('password-modal');
+        modal.style.display = 'none';
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,172 @@
+{% extends 'delivery_social/base.html' %}
+{% block title %}Manage Menu - Restaurant Dashboard{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 2rem;">
+    <!-- Welcome Header -->
+    <div class="card glass-card scale-in" style="padding: 2rem; display: flex; align-items: center; justify-content: space-between; border-left: 4px solid var(--accent);">
+        <div>
+            <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary);">{{ user.restaurant_profile.restaurant_name }} Dashboard</h2>
+            <p style="color: var(--text-secondary); font-size: 0.95rem; margin-top: 0.25rem;">Default landing: Food Menu Management. Add and update items sold by your kitchen.</p>
+        </div>
+        <div>
+            <button class="btn btn-accent" style="color: #0f111a;" onclick="toggleAddModal()">
+                <i class="fa-solid fa-circle-plus"></i> Add New Menu Item
+            </button>
+        </div>
+    </div>
+
+    <!-- Menu items list and stats -->
+    <div style="display: grid; grid-template-columns: 1fr 300px; gap: 2rem; align-items: start;">
+        <!-- Left: Menu list -->
+        <div class="card fade-in">
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                <i class="fa-solid fa-utensils" style="color: var(--primary);"></i> Current Menu Items
+            </h3>
+            
+            {% if not menu_items %}
+                <div style="text-align: center; padding: 4rem 1.5rem; color: var(--text-secondary);">
+                    <i class="fa-solid fa-kitchen-set" style="font-size: 3rem; color: var(--border-color); margin-bottom: 1rem;"></i>
+                    <p>Your menu is currently empty. Use the "Add New Menu Item" button to populate it.</p>
+                </div>
+            {% else %}
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    {% for item in menu_items %}
+                        <div style="background-color: var(--bg-base); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 1.25rem; display: flex; justify-content: space-between; align-items: center; transition: border-color var(--transition-fast);" class="card-hover">
+                            <div style="display: flex; align-items: center; gap: 1.25rem;">
+                                {% if item.image %}
+                                    <div style="width: 70px; height: 70px; border-radius: var(--border-radius-sm); overflow: hidden; border: 1px solid var(--border-color); flex-shrink: 0; position: relative;">
+                                        <img src="{{ item.image.url }}" alt="{{ item.name }}" style="width: 100%; height: 100%; object-fit: cover;">
+                                    </div>
+                                {% else %}
+                                    <div style="width: 70px; height: 70px; border-radius: var(--border-radius-sm); background-color: var(--bg-surface-hover); display: flex; align-items: center; justify-content: center; border: 1px dashed var(--border-color); flex-shrink: 0; color: var(--text-secondary);">
+                                        <i class="fa-solid fa-burger" style="font-size: 1.5rem;"></i>
+                                    </div>
+                                {% endif %}
+                                
+                                <div>
+                                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                        <span style="font-weight: 700; font-size: 1.1rem;">{{ item.name }}</span>
+                                        <span style="background-color: rgba(255,255,255,0.05); color: var(--accent); padding: 0.15rem 0.5rem; border-radius: var(--border-radius-sm); font-size: 0.7rem; font-weight: 700; text-transform: uppercase;">
+                                            {{ item.category }}
+                                        </span>
+                                    </div>
+                                    
+                                    <div style="display: flex; gap: 1.5rem; font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.35rem;">
+                                        <span>Price: <strong style="color: var(--primary); font-size: 0.95rem;">₹{{ item.price }}</strong></span>
+                                        <span><i class="fa-regular fa-clock"></i> {{ item.preparation_time }} mins prep</span>
+                                        <span><i class="fa-solid fa-star" style="color: var(--accent);"></i> {{ item.rating }} rating</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div style="display: flex; gap: 0.5rem;">
+                                <a href="{% url 'edit_menu_item' item.id %}" class="btn btn-secondary" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;">
+                                    <i class="fa-solid fa-pen"></i> Edit
+                                </a>
+                                <form method="POST" action="{% url 'delete_menu_item' item.id %}" onsubmit="return confirm('Remove {{ item.name }} from your menu?')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;">
+                                        <i class="fa-solid fa-trash-can"></i> Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Right: quick statistics -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <div class="card">
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem;"><i class="fa-solid fa-chart-line" style="color: var(--accent);"></i> Menu Summary</h3>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.9rem;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Total Items:</span>
+                        <strong>{{ menu_items.count }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Avg Prep Time:</span>
+                        <strong>
+                            {% if menu_items.exists %}
+                                {{ menu_items.all|first|default:15 }} mins
+                            {% else %}
+                                0 mins
+                            {% endif %}
+                        </strong>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card" style="background-color: var(--primary-light); border-color: rgba(255, 87, 51, 0.2);">
+                <h4 style="color: var(--primary-hover); margin-bottom: 0.5rem;"><i class="fa-solid fa-info-circle"></i> Item Sharing Policy</h4>
+                <p style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;">
+                    If you share an item catalog name (e.g. Burger) with other restaurants, editing its attributes will copy the item to your own standalone file catalog, preserving prices for others!
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Add Menu Item Modal Dialog -->
+    <div id="add-modal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0,0,0,0.85); z-index: 1000; align-items: center; justify-content: center; padding: 1.5rem;">
+        <div class="card scale-in" style="max-width: 500px; width: 100%;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                <h3 style="font-weight: 700; font-size: 1.25rem;"><i class="fa-solid fa-circle-plus" style="color: var(--accent);"></i> Add New Food Item</h3>
+                <button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; border-radius: 50%;" onclick="toggleAddModal()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <form method="POST" action="{% url 'add_menu_item' %}">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label class="form-label">Food Item Name</label>
+                    {{ add_form.name }}
+                </div>
+                
+                <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Category</label>
+                        {{ add_form.category }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Price (₹)</label>
+                        {{ add_form.price }}
+                    </div>
+                </div>
+
+                <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Prep Time (minutes)</label>
+                        {{ add_form.preparation_time }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Initial Rating</label>
+                        {{ add_form.rating }}
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="toggleAddModal()">Cancel</button>
+                    <button type="submit" class="btn btn-accent" style="color: #0f111a;">Add Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleAddModal() {
+        const modal = document.getElementById('add-modal');
+        if (modal.style.display === 'none' || !modal.style.display) {
+            modal.style.display = 'flex';
+        } else {
+            modal.style.display = 'none';
+        }
+    }
+</script>
+{% endblock %}

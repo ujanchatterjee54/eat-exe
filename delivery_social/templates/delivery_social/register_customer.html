@@ -1,0 +1,96 @@
+{% extends 'delivery_social/base.html' %}
+{% block title %}Customer Register - Eat.exe{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card scale-in" style="max-width: 520px;">
+        <div class="auth-header">
+            <span style="font-size: 2.2rem; color: var(--primary);"><i class="fa-solid fa-user-plus"></i></span>
+            <h2 style="font-size: 1.6rem; font-weight: 800; margin-top: 0.5rem;">Create Customer Account</h2>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem;">Register to start ordering food and sharing food posts!</p>
+        </div>
+
+        <form method="POST" class="fade-in">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+                <div class="form-feedback" style="margin-bottom: 1rem; border: 1px solid rgba(239, 68, 68, 0.2); padding: 0.75rem; border-radius: var(--border-radius-sm); background-color: var(--error-bg);">
+                    {% for error in form.non_field_errors %}
+                        <p><i class="fa-solid fa-triangle-exclamation"></i> {{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                        <div class="form-feedback">{{ form.username.errors.0 }}</div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    {{ form.name }}
+                    {% if form.name.errors %}
+                        <div class="form-feedback">{{ form.name.errors.0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    {{ form.email }}
+                    {% if form.email.errors %}
+                        <div class="form-feedback">{{ form.email.errors.0 }}</div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Phone Number</label>
+                    {{ form.phone_number }}
+                    {% if form.phone_number.errors %}
+                        <div class="form-feedback">{{ form.phone_number.errors.0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Delivery Address</label>
+                {{ form.address }}
+                {% if form.address.errors %}
+                    <div class="form-feedback">{{ form.address.errors.0 }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">PIN Code</label>
+                    {{ form.pin_code }}
+                    {% if form.pin_code.errors %}
+                        <div class="form-feedback">{{ form.pin_code.errors.0 }}</div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}
+                        <div class="form-feedback">{{ form.password.errors.0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem; font-size: 1rem; margin-top: 1rem;">
+                <span>Sign Up As Customer</span> <i class="fa-solid fa-user-check"></i>
+            </button>
+        </form>
+
+        <div style="text-align: center; font-size: 0.9rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem; margin-top: 1.5rem;">
+            <p style="color: var(--text-secondary);">Already have an account? <a href="{% url 'login' %}" style="color: var(--primary); font-weight: 600;">Sign In</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
