@@ -4,13 +4,112 @@
 {% block title %}Login - Eat.exe{% endblock %}
 
 {% block content %}
+<style>
+    .main-content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+    }
+    .auth-page {
+        background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.7)), url("{% static 'images/login_bg.jpg' %}") center/cover no-repeat;
+        min-height: 100vh;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    }
+    .auth-card {
+        background: rgba(30, 35, 45, 0.85) !important;
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
+        border-radius: 1.5rem !important;
+        padding: 3rem 2.5rem !important;
+        width: 100%;
+        max-width: 450px;
+        transform: translateY(20px);
+        animation: floatUp 0.6s ease-out forwards;
+    }
+    @keyframes floatUp {
+        to { transform: translateY(0); opacity: 1; }
+    }
+    .auth-header h2 {
+        background: linear-gradient(135deg, #fff, #a5b4fc) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        font-size: 2rem !important;
+    }
+    .auth-toggle-container {
+        background: rgba(0, 0, 0, 0.3) !important;
+        border: 1px solid rgba(255, 255, 255, 0.05) !important;
+        padding: 0.35rem !important;
+        border-radius: 1rem !important;
+    }
+    .auth-toggle-btn {
+        color: rgba(255, 255, 255, 0.7) !important;
+        border-radius: 0.75rem !important;
+        font-weight: 600 !important;
+        padding: 0.7rem !important;
+    }
+    .auth-toggle-btn.active {
+        background: rgba(255, 255, 255, 0.1) !important;
+        color: #fff !important;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2) !important;
+    }
+    .form-input {
+        background: rgba(0, 0, 0, 0.2) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        color: #fff !important;
+        border-radius: 0.75rem !important;
+        padding: 0.9rem 1rem !important;
+        transition: all 0.3s ease !important;
+    }
+    .form-input:focus {
+        background: rgba(0, 0, 0, 0.4) !important;
+        border-color: var(--primary) !important;
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15) !important;
+    }
+    .form-label {
+        color: rgba(255, 255, 255, 0.9) !important;
+        font-weight: 500 !important;
+        margin-bottom: 0.5rem !important;
+        font-size: 0.9rem !important;
+    }
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary), var(--primary-hover)) !important;
+        border: none !important;
+        border-radius: 0.75rem !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.5px;
+        box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.4) !important;
+        transition: all 0.3s ease !important;
+    }
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 15px 30px -5px rgba(99, 102, 241, 0.5) !important;
+    }
+    .btn-secondary {
+        background: rgba(255, 255, 255, 0.05) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        color: rgba(255, 255, 255, 0.8) !important;
+        border-radius: 0.75rem !important;
+    }
+    .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.1) !important;
+        color: #fff !important;
+    }
+</style>
+
 <div class="auth-page">
-    <div class="auth-card scale-in">
+    <div class="auth-card">
         
         <div class="auth-header">
-            <span style="font-size: 2.5rem; color: var(--primary);"><i class="fa-solid fa-cookie-bite"></i></span>
-            <h2 style="font-size: 1.8rem; font-weight: 800; margin-top: 0.5rem; background: linear-gradient(135deg, var(--text-primary), var(--text-secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Sign in to Eat.exe</h2>
-            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">Food Delivery & Social Networking</p>
+            <span style="font-size: 3rem; color: var(--primary); text-shadow: 0 0 20px rgba(99,102,241,0.5);"><i class="fa-solid fa-cookie-bite"></i></span>
+            <h2>Sign in to Eat.exe</h2>
+            <p style="color: rgba(255, 255, 255, 0.6); font-size: 0.95rem; margin-top: 0.5rem;">The Premier Food Delivery Network</p>
         </div>
         
         <!-- Toggle Customer / Restaurant Login -->
@@ -27,29 +126,29 @@
             {% csrf_token %}
             <input type="hidden" name="role" id="login-role" value="{{ role }}">
             
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom: 1.25rem;">
                 <label for="username" class="form-label" id="username-label">Username, Email or Phone</label>
-                <input type="text" name="username" id="username" required class="form-input" placeholder="e.g. customer@mail.com or +123456789">
+                <input type="text" name="username" id="username" required class="form-input" placeholder="e.g. customer@mail.com">
             </div>
             
-            <div class="form-group" style="margin-bottom: 1.75rem;">
+            <div class="form-group" style="margin-bottom: 2rem;">
                 <label for="password" class="form-label">Password</label>
                 <input type="password" name="password" id="password" required class="form-input" placeholder="••••••••">
             </div>
             
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.9rem; font-size: 1rem; margin-bottom: 1.5rem;">
-                <span>Sign In</span> <i class="fa-solid fa-arrow-right-to-bracket"></i>
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 1.05rem; margin-bottom: 2rem;">
+                <span>Sign In</span> <i class="fa-solid fa-arrow-right-to-bracket" style="margin-left: 0.5rem;"></i>
             </button>
         </form>
         
-        <div style="text-align: center; font-size: 0.9rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
-            <p style="color: var(--text-secondary);">Don't have an account?</p>
-            <div style="margin-top: 0.75rem; display: flex; gap: 0.75rem; justify-content: center;">
-                <a href="{% url 'register_customer' %}" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.85rem;" id="reg-customer-link">
-                    <i class="fa-solid fa-user-plus"></i> Customer Join
+        <div style="text-align: center; font-size: 0.9rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1.5rem;">
+            <p style="color: rgba(255,255,255,0.6); margin-bottom: 1rem;">Don't have an account?</p>
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <a href="{% url 'register_customer' %}" class="btn btn-secondary" style="flex: 1; padding: 0.75rem;" id="reg-customer-link">
+                    <i class="fa-solid fa-user-plus"></i> Join as Customer
                 </a>
-                <a href="{% url 'register_restaurant' %}" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.85rem;" id="reg-restaurant-link">
-                    <i class="fa-solid fa-store-slash"></i> Partner Join
+                <a href="{% url 'register_restaurant' %}" class="btn btn-secondary" style="flex: 1; padding: 0.75rem;" id="reg-restaurant-link">
+                    <i class="fa-solid fa-store-slash"></i> Join as Partner
                 </a>
             </div>
         </div>

@@ -14,6 +14,7 @@ urlpatterns = [
     path('post/create/', views.create_post, name='create_post'),
     path('post/<int:post_id>/like/', views.like_post, name='like_post'),
     path('post/<int:post_id>/comment/', views.comment_post, name='comment_post'),
+    path('post/<int:post_id>/delete/', views.delete_post, name='delete_post'),
     
     # Customer dashboard (Removed user-backend reference)
     path('dashboard/customer/', views.user_backend_post, name='user_backend'),
@@ -31,6 +32,8 @@ urlpatterns = [
     path('dashboard/restaurant/menu/edit/<int:item_id>/', views.edit_menu_item, name='edit_menu_item'),
     path('dashboard/restaurant/menu/delete/<int:item_id>/', views.delete_menu_item, name='delete_menu_item'),
     path('order/<int:order_id>/decline/', views.decline_order, name='decline_order'),
+    path('order/<int:order_id>/prepare/', views.prepare_order, name='prepare_order'),
+    path('order/<int:order_id>/out_for_delivery/', views.out_for_delivery_order, name='out_for_delivery_order'),
     path('order/<int:order_id>/deliver/', views.deliver_order, name='deliver_order'),
 
     # Superuser Custom Admin Dashboard

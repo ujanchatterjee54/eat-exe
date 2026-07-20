@@ -4,7 +4,7 @@
 {% block content %}
 <div style="display: flex; flex-direction: column; gap: 2.5rem;">
     <!-- Dashboard Header -->
-    <div class="card glass-card scale-in" style="padding: 2rem; border-left: 4px solid var(--primary);">
+    <div class="card glass-card scale-in" style="padding: 2rem; ">
         <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary);">
             <i class="fa-solid fa-screwdriver-wrench" style="color: var(--primary);"></i> Site Administration
         </h2>
@@ -17,19 +17,20 @@
     <div class="dashboard-grid">
         <div class="card">
             <h4 style="color: var(--text-secondary); font-size: 0.85rem; text-transform: uppercase;">Total Customers</h4>
-            <span style="font-size: 2.2rem; font-weight: 800; color: var(--success);">{{ customers.count }}</span>
+            <span style="font-size: 2.2rem; font-weight: 800; color: var(--success);">{{ total_customers }}</span>
         </div>
         <div class="card">
             <h4 style="color: var(--text-secondary); font-size: 0.85rem; text-transform: uppercase;">Total Restaurants</h4>
-            <span style="font-size: 2.2rem; font-weight: 800; color: var(--accent);">{{ restaurants.count }}</span>
+            <span style="font-size: 2.2rem; font-weight: 800; color: var(--accent);">{{ total_restaurants }}</span>
         </div>
         <div class="card">
             <h4 style="color: var(--text-secondary); font-size: 0.85rem; text-transform: uppercase;">Total Orders</h4>
-            <span style="font-size: 2.2rem; font-weight: 800; color: var(--primary);">{{ orders.count }}</span>
+            <span style="font-size: 2.2rem; font-weight: 800; color: var(--primary);">{{ total_orders }}</span>
         </div>
     </div>
 
     <!-- Customers Management -->
+    {% if section == 'users' %}
     <div class="card fade-in">
         <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
             <i class="fa-solid fa-users" style="color: var(--success);"></i> Manage Customers
@@ -59,6 +60,9 @@
                                 {{ customer.customer_profile.address }} (PIN: {{ customer.customer_profile.pin_code }})
                             </td>
                             <td style="padding: 0.75rem; text-align: right; display: flex; gap: 0.5rem; justify-content: flex-end;">
+                                <a href="{% url 'custom_admin' %}?section=user_orders&user_id={{ customer.id }}" class="btn btn-primary" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;">
+                                    <i class="fa-solid fa-receipt"></i> Orders
+                                </a>
                                 <button class="btn btn-secondary" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;" onclick="openPasswordModal({{ customer.id }}, '{{ customer.username }}')">
                                     <i class="fa-solid fa-key"></i> Pass
                                 </button>
@@ -78,9 +82,32 @@
                 </tbody>
             </table>
         </div>
+        
+        <!-- Pagination Controls -->
+        {% if page_obj.has_other_pages %}
+        <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 2rem;">
+            {% if page_obj.has_previous %}
+                <a href="?section={{ section }}&page={{ page_obj.previous_page_number }}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Previous</a>
+            {% else %}
+                <button class="btn btn-secondary" style="padding: 0.5rem 1rem; opacity: 0.5; cursor: not-allowed;" disabled>Previous</button>
+            {% endif %}
+            
+            <div style="display: flex; align-items: center; padding: 0 1rem; font-weight: 600; color: var(--text-secondary);">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </div>
+            
+            {% if page_obj.has_next %}
+                <a href="?section={{ section }}&page={{ page_obj.next_page_number }}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Next</a>
+            {% else %}
+                <button class="btn btn-secondary" style="padding: 0.5rem 1rem; opacity: 0.5; cursor: not-allowed;" disabled>Next</button>
+            {% endif %}
+        </div>
+        {% endif %}
     </div>
+    {% endif %}
 
     <!-- Restaurants Management -->
+    {% if section == 'restaurants' %}
     <div class="card fade-in">
         <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
             <i class="fa-solid fa-store" style="color: var(--accent);"></i> Manage Restaurant Partners
@@ -110,6 +137,9 @@
                                 {{ rest.restaurant_profile.address }} (PIN: {{ rest.restaurant_profile.pin_code }})
                             </td>
                             <td style="padding: 0.75rem; text-align: right; display: flex; gap: 0.5rem; justify-content: flex-end;">
+                                <a href="{% url 'custom_admin' %}?section=restaurant_menu&user_id={{ rest.id }}" class="btn btn-primary" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;">
+                                    <i class="fa-solid fa-list"></i> Menu
+                                </a>
                                 <button class="btn btn-secondary" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;" onclick="openPasswordModal({{ rest.id }}, '{{ rest.username }}')">
                                     <i class="fa-solid fa-key"></i> Pass
                                 </button>
@@ -129,12 +159,45 @@
                 </tbody>
             </table>
         </div>
+        
+        <!-- Pagination Controls -->
+        {% if page_obj.has_other_pages %}
+        <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 2rem;">
+            {% if page_obj.has_previous %}
+                <a href="?section={{ section }}&page={{ page_obj.previous_page_number }}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Previous</a>
+            {% else %}
+                <button class="btn btn-secondary" style="padding: 0.5rem 1rem; opacity: 0.5; cursor: not-allowed;" disabled>Previous</button>
+            {% endif %}
+            
+            <div style="display: flex; align-items: center; padding: 0 1rem; font-weight: 600; color: var(--text-secondary);">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </div>
+            
+            {% if page_obj.has_next %}
+                <a href="?section={{ section }}&page={{ page_obj.next_page_number }}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Next</a>
+            {% else %}
+                <button class="btn btn-secondary" style="padding: 0.5rem 1rem; opacity: 0.5; cursor: not-allowed;" disabled>Next</button>
+            {% endif %}
+        </div>
+        {% endif %}
     </div>
+    {% endif %}
 
     <!-- Platforms Orders Monitor -->
+    {% if 'orders_' in section or section == 'orders' %}
     <div class="card fade-in">
         <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
-            <i class="fa-solid fa-receipt" style="color: var(--primary);"></i> Platform Order History Monitor
+            {% if section == 'orders_pending' %}
+                <i class="fa-solid fa-bell" style="color: var(--primary);"></i> Pending Orders Monitor
+            {% elif section == 'orders_preparing' %}
+                <i class="fa-solid fa-fire-burner" style="color: var(--primary);"></i> Preparing Orders Monitor
+            {% elif section == 'orders_out' %}
+                <i class="fa-solid fa-motorcycle" style="color: var(--primary);"></i> Out for Delivery Orders Monitor
+            {% elif section == 'orders_delivered' %}
+                <i class="fa-solid fa-check-circle" style="color: var(--primary);"></i> Delivered Orders Monitor
+            {% else %}
+                <i class="fa-solid fa-receipt" style="color: var(--primary);"></i> Platform Order History Monitor
+            {% endif %}
         </h3>
         
         <div style="overflow-x: auto;">
@@ -165,13 +228,202 @@
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-secondary);">No orders placed yet.</td>
+                            <td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-secondary);">No orders found in this section.</td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+        
+        <!-- Pagination Controls -->
+        {% if page_obj.has_other_pages %}
+        <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 2rem;">
+            {% if page_obj.has_previous %}
+                <a href="?section={{ section }}&user_id={{ target_user.id|default:'' }}&page={{ page_obj.previous_page_number }}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Previous</a>
+            {% else %}
+                <button class="btn btn-secondary" style="padding: 0.5rem 1rem; opacity: 0.5; cursor: not-allowed;" disabled>Previous</button>
+            {% endif %}
+            
+            <div style="display: flex; align-items: center; padding: 0 1rem; font-weight: 600; color: var(--text-secondary);">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </div>
+            
+            {% if page_obj.has_next %}
+                <a href="?section={{ section }}&user_id={{ target_user.id|default:'' }}&page={{ page_obj.next_page_number }}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Next</a>
+            {% else %}
+                <button class="btn btn-secondary" style="padding: 0.5rem 1rem; opacity: 0.5; cursor: not-allowed;" disabled>Next</button>
+            {% endif %}
+        </div>
+        {% endif %}
     </div>
+    {% endif %}
+
+    <!-- User Orders Split Monitor -->
+    {% if section == 'user_orders' %}
+    <div class="card fade-in">
+        <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+            <i class="fa-solid fa-user" style="color: var(--primary);"></i> Order History for {{ target_user.customer_profile.name }}
+        </h3>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+            <!-- Pending/Preparing Table -->
+            <div style="border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 1rem; background: var(--bg-body);">
+                <h4 style="font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);"><i class="fa-solid fa-fire-burner" style="color: var(--warning);"></i> Pending/Preparing</h4>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary);">
+                                <th style="padding: 0.5rem;">Order ID</th>
+                                <th style="padding: 0.5rem;">Restaurant</th>
+                                <th style="padding: 0.5rem;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders_pending %}
+                                <tr style="border-bottom: 1px solid var(--border-color);">
+                                    <td style="padding: 0.5rem; font-weight: 700;">#{{ order.id }}</td>
+                                    <td style="padding: 0.5rem; color: var(--accent);">{{ order.restaurant.restaurant_name }}</td>
+                                    <td style="padding: 0.5rem;">
+                                        <span class="status-badge {% if order.status == 'Pending' %}status-pending{% else %}status-preparing{% endif %}" style="font-size: 0.7rem; padding: 0.2rem 0.5rem;">{{ order.status }}</span>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" style="padding: 1rem; text-align: center; color: var(--text-secondary);">No active orders.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Out for Delivery Table -->
+            <div style="border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 1rem; background: var(--bg-body);">
+                <h4 style="font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);"><i class="fa-solid fa-motorcycle" style="color: var(--accent);"></i> Out For Delivery</h4>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary);">
+                                <th style="padding: 0.5rem;">Order ID</th>
+                                <th style="padding: 0.5rem;">Restaurant</th>
+                                <th style="padding: 0.5rem;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders_out %}
+                                <tr style="border-bottom: 1px solid var(--border-color);">
+                                    <td style="padding: 0.5rem; font-weight: 700;">#{{ order.id }}</td>
+                                    <td style="padding: 0.5rem; color: var(--accent);">{{ order.restaurant.restaurant_name }}</td>
+                                    <td style="padding: 0.5rem;">
+                                        <span class="status-badge status-delivery" style="font-size: 0.7rem; padding: 0.2rem 0.5rem;">{{ order.status }}</span>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" style="padding: 1rem; text-align: center; color: var(--text-secondary);">No orders out for delivery.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Delivered Table -->
+            <div style="border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 1rem; background: var(--bg-body);">
+                <h4 style="font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);"><i class="fa-solid fa-check-circle" style="color: var(--success);"></i> Delivered</h4>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary);">
+                                <th style="padding: 0.5rem;">Order ID</th>
+                                <th style="padding: 0.5rem;">Restaurant</th>
+                                <th style="padding: 0.5rem;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders_delivered %}
+                                <tr style="border-bottom: 1px solid var(--border-color);">
+                                    <td style="padding: 0.5rem; font-weight: 700;">#{{ order.id }}</td>
+                                    <td style="padding: 0.5rem; color: var(--accent);">{{ order.restaurant.restaurant_name }}</td>
+                                    <td style="padding: 0.5rem;">
+                                        <span class="status-badge {% if order.status == 'Delivered' %}status-delivered{% else %}status-danger{% endif %}" style="font-size: 0.7rem; padding: 0.2rem 0.5rem;">{{ order.status }}</span>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" style="padding: 1rem; text-align: center; color: var(--text-secondary);">No delivered orders.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Restaurant Menu Monitor -->
+    {% if section == 'restaurant_menu' %}
+    <div class="card fade-in">
+        <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+            <i class="fa-solid fa-list" style="color: var(--primary);"></i> Menu for {{ target_user.restaurant_profile.restaurant_name }}
+        </h3>
+        
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-secondary);">
+                        <th style="padding: 0.75rem;">Item Name</th>
+                        <th style="padding: 0.75rem;">Category</th>
+                        <th style="padding: 0.75rem;">Price</th>
+                        <th style="padding: 0.75rem;">Prep Time</th>
+                        <th style="padding: 0.75rem;">Rating</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in menu %}
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 0.75rem; font-weight: 700;">{{ item.name }}</td>
+                            <td style="padding: 0.75rem;">{{ item.category }}</td>
+                            <td style="padding: 0.75rem; font-weight: 700; color: var(--primary);">₹{{ item.price }}</td>
+                            <td style="padding: 0.75rem;">
+                                <i class="fa-regular fa-clock"></i> {{ item.preparation_time }} min
+                            </td>
+                            <td style="padding: 0.75rem; color: var(--warning);">
+                                <i class="fa-solid fa-star"></i> {{ item.rating }}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-secondary);">This restaurant has no menu items yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination Controls -->
+        {% if page_obj.has_other_pages %}
+        <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 2rem;">
+            {% if page_obj.has_previous %}
+                <a href="?section={{ section }}&user_id={{ target_user.id|default:'' }}&page={{ page_obj.previous_page_number }}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Previous</a>
+            {% else %}
+                <button class="btn btn-secondary" style="padding: 0.5rem 1rem; opacity: 0.5; cursor: not-allowed;" disabled>Previous</button>
+            {% endif %}
+            
+            <div style="display: flex; align-items: center; padding: 0 1rem; font-weight: 600; color: var(--text-secondary);">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </div>
+            
+            {% if page_obj.has_next %}
+                <a href="?section={{ section }}&user_id={{ target_user.id|default:'' }}&page={{ page_obj.next_page_number }}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Next</a>
+            {% else %}
+                <button class="btn btn-secondary" style="padding: 0.5rem 1rem; opacity: 0.5; cursor: not-allowed;" disabled>Next</button>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
 </div>
 
 <!-- Change Password Modal Dialog -->

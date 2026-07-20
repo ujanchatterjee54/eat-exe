@@ -6,7 +6,7 @@
 {% block content %}
 <div style="display: flex; flex-direction: column; gap: 2rem;">
     <!-- Welcome Header -->
-    <div class="card glass-card scale-in" style="padding: 2rem; display: flex; align-items: center; justify-content: space-between; border-left: 4px solid var(--primary);">
+    <div class="card glass-card scale-in" style="padding: 2rem; display: flex; align-items: center; justify-content: space-between; ">
         <div>
             <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary);">Hello, {{ user.customer_profile.name }}!</h2>
             <p style="color: var(--text-secondary); font-size: 0.95rem; margin-top: 0.25rem;">Welcome to your Eat.exe dashboard. Share reviews, browse foods, or place an order.</p>
@@ -21,33 +21,34 @@
     <!-- Layout of Feed and Quick stats -->
     <div style="display: grid; grid-template-columns: 1fr 300px; gap: 2rem; align-items: start;">
         <!-- Primary Feed panel -->
-        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div style="display: flex; flex-direction: column; gap: 1.5rem; max-width: 600px; margin: 0 auto; width: 100%;">
             <!-- Create Post Card -->
             <div class="create-post-card">
-                <h3 style="margin-bottom: 1rem; font-weight: 700; font-size: 1.1rem; color: var(--text-primary);">
-                    <i class="fa-solid fa-pen-nib" style="color: var(--primary);"></i> Share something new!
+                <h3 style="margin-bottom: 1rem; font-weight: 700; font-size: 1.15rem;">
+                    <i class="fa-regular fa-paper-plane" style="color: var(--primary);"></i> Share a Food Experience
                 </h3>
+                
                 <form method="POST" action="{% url 'create_post' %}" enctype="multipart/form-data">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.path }}">
                     
                     <div class="form-group">
-                        <textarea name="content" required class="form-input" rows="3" placeholder="Discovered a new restaurant or delicious meal? Post about it!"></textarea>
+                        <textarea name="content" required class="form-input" rows="3" placeholder="What are you eating? Share your food review or experience..."></textarea>
                     </div>
                     
                     <div style="display: flex; gap: 1rem; align-items: center; justify-content: space-between; margin-top: 0.75rem;">
-                        <div class="file-upload-wrapper" style="width: auto; flex-grow: 1; max-width: 200px;">
-                            <label class="file-upload-label" style="padding: 0.4rem 0.85rem; font-size: 0.85rem;">
-                                <i class="fa-solid fa-camera" style="color: var(--success);"></i> Add Food Photo
+                        <div class="file-upload-wrapper" style="width: auto; flex-grow: 1; max-width: 250px;">
+                            <label class="file-upload-label" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                                <i class="fa-regular fa-image" style="color: var(--success);"></i> Add Food Photo
                                 <input type="file" name="image" accept="image/*" onchange="previewDashboardImage(this)">
                             </label>
                         </div>
                         
-                        <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1.25rem; font-size: 0.9rem;">
-                            <span>Post Stuff</span> <i class="fa-solid fa-paper-plane"></i>
+                        <button type="submit" class="btn btn-primary" style="padding: 0.6rem 1.5rem;">
+                            <span>Post</span> <i class="fa-solid fa-paper-plane"></i>
                         </button>
                     </div>
-                    <div id="dashboard-preview-container" style="display: none; margin-top: 1rem; border-radius: var(--border-radius-sm); overflow: hidden; border: 1px solid var(--border-color); max-height: 120px;">
+                    <div id="dashboard-preview-container" style="display: none; margin-top: 1rem; border-radius: var(--border-radius-sm); overflow: hidden; border: 1px solid var(--border-color); max-height: 150px;">
                         <img id="dashboard-preview" src="#" alt="Preview" style="width: 100%; height: auto; object-fit: cover;">
                     </div>
                 </form>
@@ -67,7 +68,7 @@
                                 <div class="user-avatar" style="width: 32px; height: 32px; font-size: 0.8rem;">
                                     {% if post.author.is_restaurant %}R{% else %}U{% endif %}
                                 </div>
-                                <div class="post-author-meta">
+                                <div class="post-author-meta" style="flex-grow: 1;">
                                     <span class="post-author-name" style="font-size: 0.9rem;">
                                         {% if post.author.is_restaurant %}
                                             <span style="color: var(--accent);"><i class="fa-solid fa-utensils"></i> {{ post.author.restaurant_profile.restaurant_name }}</span>
@@ -77,6 +78,14 @@
                                     </span>
                                     <span class="post-time" style="font-size: 0.7rem;">{{ post.created_at|timesince }} ago</span>
                                 </div>
+                                {% if post.author == user or user.is_superuser %}
+                                    <div>
+                                        <form action="{% url 'delete_post' post.id %}" method="post" class="delete-post-form">
+                                            {% csrf_token %}
+                                            <button type="submit" style="background: none; border: none; color: var(--error); cursor: pointer;" title="Delete Post"><i class="fa-solid fa-trash"></i></button>
+                                        </form>
+                                    </div>
+                                {% endif %}
                             </div>
                             
                             <div class="post-body" style="font-size: 0.9rem; padding: 0 1.25rem 0.75rem;">
@@ -84,19 +93,19 @@
                             </div>
                             
                             {% if post.image %}
-                                <div class="post-image-container" style="max-height: 350px;">
+                                <div class="post-image-container">
                                     <img src="{{ post.image.url }}" alt="Food Photo" class="post-image">
                                 </div>
                             {% endif %}
                             
                             <div class="post-actions" style="padding: 0.5rem 1.25rem; font-size: 0.85rem;">
-                                <button type="button" class="action-btn {% if user in post.likes.all %}liked{% endif %}" onclick="toggleLikeDashboard(this, {{ post.id }})">
+                                <button type="button" class="action-btn {% if user in post.likes.all %}liked{% endif %}" onclick="toggleLikeDashboard(this, {{ post.id }})" style="font-size: 0.85rem;">
                                     <i class="fa-{% if user in post.likes.all %}solid{% else %}regular{% endif %} fa-heart"></i>
-                                    <span class="likes-count">{{ post.likes.count }}</span>
+                                    <span class="likes-count">{{ post.likes.count }}</span> Likes
                                 </button>
-                                <button type="button" class="action-btn" onclick="toggleCommentsDrawerDashboard({{ post.id }})">
+                                <button type="button" class="action-btn" onclick="toggleCommentsDrawerDashboard({{ post.id }})" style="font-size: 0.85rem;">
                                     <i class="fa-regular fa-comment"></i>
-                                    <span>{{ post.comments.count }}</span>
+                                    <span class="comments-count">{{ post.comments.count }}</span> Comments
                                 </button>
                             </div>
 
@@ -130,7 +139,7 @@
         </div>
 
         <!-- Sidebar Panel info -->
-        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div style="display: flex; flex-direction: column; gap: 1.5rem; height: 100%;">
             <!-- Customer profile details -->
             <div class="card">
                 <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem;"><i class="fa-solid fa-circle-user" style="color: var(--primary);"></i> Account Details</h3>
@@ -157,12 +166,46 @@
                 </a>
             </div>
             
-            <!-- Quick help banner -->
-            <div class="card" style="background: linear-gradient(135deg, var(--bg-surface), rgba(255, 87, 51, 0.05));">
-                <h4 style="color: var(--accent); margin-bottom: 0.5rem;"><i class="fa-solid fa-lightbulb"></i> Food Ordering Tip</h4>
-                <p style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;">
-                    Filter items by speed to get your meals as fast as possible. We rank preparation speed in minutes!
-                </p>
+            <div style="display: flex; flex-direction: column; gap: 1.5rem; position: sticky; top: 2rem;">
+                <!-- Recent Orders -->
+                <div class="card" style="max-height: 400px; overflow-y: auto;">
+                    <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem;"><i class="fa-solid fa-receipt" style="color: var(--primary);"></i> Recent Orders</h3>
+                    {% if orders %}
+                        <div style="display: flex; flex-direction: column; gap: 1rem;">
+                            {% for order in orders %}
+                                <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                                        <strong style="font-size: 0.9rem;">Order #{{ order.id }}</strong>
+                                        <span style="font-size: 0.75rem; padding: 0.15rem 0.4rem; border-radius: var(--border-radius-sm); font-weight: 600; 
+                                            {% if order.status == 'PENDING' %}background: rgba(255, 193, 7, 0.15); color: #b08104;
+                                            {% elif order.status == 'DELIVERED' %}background: rgba(40, 167, 69, 0.15); color: #1e7e34;
+                                            {% elif order.status == 'PREPARING' %}background: rgba(23, 162, 184, 0.15); color: #117a8b;
+                                            {% elif order.status == 'DECLINED' %}background: rgba(220, 53, 69, 0.15); color: #bd2130;
+                                            {% else %}background: var(--bg-base); color: var(--text-secondary);{% endif %}">
+                                            {{ order.get_status_display }}
+                                        </span>
+                                    </div>
+                                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
+                                        From: <span style="color: var(--text-primary);">{{ order.restaurant.restaurant_name }}</span>
+                                    </div>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                        {{ order.created_at|date:"M d, Y - h:i A" }}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); text-align: center; margin-top: 1rem;">You haven't placed any orders yet.</p>
+                    {% endif %}
+                </div>
+
+                <!-- Quick help banner -->
+                <div class="card" style="background: linear-gradient(135deg, var(--bg-surface), rgba(255, 87, 51, 0.05));">
+                    <h4 style="color: var(--accent); margin-bottom: 0.5rem;"><i class="fa-solid fa-lightbulb"></i> Food Ordering Tip</h4>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;">
+                        Filter items by speed to get your meals as fast as possible. We rank preparation speed in minutes!
+                    </p>
+                </div>
             </div>
         </div>
     </div>

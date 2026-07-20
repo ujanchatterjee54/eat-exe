@@ -53,7 +53,7 @@
                         <div class="user-avatar" style="width: 36px; height: 36px; font-size: 0.85rem;">
                             {% if post.author.is_restaurant %}R{% else %}U{% endif %}
                         </div>
-                        <div class="post-author-meta">
+                        <div class="post-author-meta" style="flex-grow: 1;">
                             <span class="post-author-name">
                                 {% if post.author.is_restaurant %}
                                     <span style="color: var(--accent);"><i class="fa-solid fa-utensils"></i> {{ post.author.restaurant_profile.restaurant_name }}</span>
@@ -63,6 +63,14 @@
                             </span>
                             <span class="post-time">{{ post.created_at|timesince }} ago</span>
                         </div>
+                        {% if post.author == user or user.is_superuser %}
+                        <div>
+                            <form action="{% url 'delete_post' post.id %}" method="post" class="delete-post-form">
+                                {% csrf_token %}
+                                <button type="submit" style="background: none; border: none; color: var(--error); cursor: pointer;" title="Delete Post"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </div>
+                        {% endif %}
                     </div>
                     
                     <!-- Post Content -->

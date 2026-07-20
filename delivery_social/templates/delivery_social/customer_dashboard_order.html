@@ -104,8 +104,12 @@
                                     </select>
                                 </div>
                                 
-                                <div style="display: flex; gap: 0.5rem;">
-                                    <input type="number" name="quantity" min="1" value="1" class="form-input" style="width: 70px; padding: 0.4rem 0.6rem; text-align: center; font-size: 0.85rem;">
+                                <div style="display: flex; gap: 0.5rem; align-items: stretch;">
+                                    <div style="display: flex; border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); overflow: hidden; background: var(--bg-surface); flex-shrink: 0;">
+                                        <button type="button" onclick="this.nextElementSibling.stepDown()" style="background: var(--bg-base); border: none; border-right: 1px solid var(--border-color); color: var(--text-primary); cursor: pointer; width: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: background 0.2s;"><i class="fa-solid fa-minus" style="font-size: 0.75rem;"></i></button>
+                                        <input type="number" name="quantity" min="1" value="1" class="form-input quantity-input" style="width: 45px; flex-shrink: 0; padding: 0.4rem 0; text-align: center; font-size: 0.85rem; border: none; background: transparent; border-radius: 0;">
+                                        <button type="button" onclick="this.previousElementSibling.stepUp()" style="background: var(--bg-base); border: none; border-left: 1px solid var(--border-color); color: var(--text-primary); cursor: pointer; width: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: background 0.2s;"><i class="fa-solid fa-plus" style="font-size: 0.75rem;"></i></button>
+                                    </div>
                                     <button type="submit" class="btn btn-primary" style="flex-grow: 1; padding: 0.4rem 0.85rem; font-size: 0.85rem;">
                                         <i class="fa-solid fa-cart-shopping"></i> Order
                                     </button>

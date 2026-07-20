@@ -6,7 +6,7 @@
 {% block content %}
 <div style="display: flex; flex-direction: column; gap: 2rem;">
     <!-- Welcome Header -->
-    <div class="card glass-card scale-in" style="padding: 2rem; display: flex; align-items: center; justify-content: space-between; border-left: 4px solid var(--accent);">
+    <div class="card glass-card scale-in" style="padding: 2rem; display: flex; align-items: center; justify-content: space-between; ">
         <div>
             <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary);">Publish Social Updates</h2>
             <p style="color: var(--text-secondary); font-size: 0.95rem; margin-top: 0.25rem;">Promote new items, announce discounts, and connect with your local customer base.</p>
@@ -62,7 +62,7 @@
                                 <div class="user-avatar" style="width: 32px; height: 32px; font-size: 0.8rem;">
                                     {% if post.author.is_restaurant %}R{% else %}U{% endif %}
                                 </div>
-                                <div class="post-author-meta">
+                                <div class="post-author-meta" style="flex-grow: 1;">
                                     <span class="post-author-name" style="font-size: 0.9rem;">
                                         {% if post.author.is_restaurant %}
                                             <span style="color: var(--accent);"><i class="fa-solid fa-utensils"></i> {{ post.author.restaurant_profile.restaurant_name }}</span>
@@ -72,6 +72,14 @@
                                     </span>
                                     <span class="post-time" style="font-size: 0.7rem;">{{ post.created_at|timesince }} ago</span>
                                 </div>
+                                {% if post.author == user or user.is_superuser %}
+                                <div>
+                                    <form action="{% url 'delete_post' post.id %}" method="post" class="delete-post-form">
+                                        {% csrf_token %}
+                                        <button type="submit" style="background: none; border: none; color: var(--error); cursor: pointer;" title="Delete Post"><i class="fa-solid fa-trash"></i></button>
+                                    </form>
+                                </div>
+                                {% endif %}
                             </div>
                             
                             <div class="post-body" style="font-size: 0.9rem; padding: 0 1.25rem 0.75rem;">
@@ -79,7 +87,7 @@
                             </div>
                             
                             {% if post.image %}
-                                <div class="post-image-container" style="max-height: 350px;">
+                                <div class="post-image-container">
                                     <img src="{{ post.image.url }}" alt="Food Photo" class="post-image">
                                 </div>
                             {% endif %}

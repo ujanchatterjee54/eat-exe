@@ -13,9 +13,14 @@
     {% block extra_css %}{% endblock %}
 </head>
 <body>
+    
+    <!-- Global Theme Toggle -->
+    <button id="global-theme-toggle" class="btn btn-secondary" style="position: fixed; top: 1.5rem; right: 1.5rem; z-index: 1100; border-radius: 50%; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: var(--shadow-lg);">
+        <i class="fa-solid fa-moon" id="global-theme-icon"></i>
+    </button>
 
     <!-- Messages / Toast Notifications -->
-    <div class="messages-container" id="toast-container">
+    <div class="messages-container" id="toast-container" style="top: 5rem;">
         {% if messages %}
             {% for message in messages %}
                 <div class="toast {% if message.tags == 'success' %}toast-success{% else %}toast-error{% endif %} shadow-lg">
@@ -46,18 +51,53 @@
         <!-- Sidebar Navigation -->
         {% if user.is_authenticated %}
         <aside class="sidebar" id="app-sidebar">
-            <a href="{% url 'home' %}" class="sidebar-brand" style="text-decoration: none; color: inherit;">
-                <span class="brand-icon"><i class="fa-solid fa-pizza-slice"></i></span>
-                <span class="brand-text">Eat.exe</span>
-            </a>
+            <div class="sidebar-brand">
+                <a href="{% url 'home' %}" style="display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: inherit; flex-grow: 1;">
+                    <span class="brand-icon"><i class="fa-solid fa-pizza-slice"></i></span>
+                    <span class="brand-text">Eat.exe</span>
+                </a>
+                <button id="sidebar-collapse-btn" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0.25rem;">
+                    <i class="fa-solid fa-bars-staggered" id="collapse-icon"></i>
+                </button>
+            </div>
             
             <ul class="sidebar-menu">
                 {% if user.is_superuser %}
-                    <li class="menu-label">Admin Control</li>
-                    <li class="menu-item {% if active_page == 'admin_dashboard' %}active{% endif %}">
-                        <a href="{% url 'custom_admin' %}" class="menu-link">
-                            <i class="fa-solid fa-screwdriver-wrench"></i>
-                            <span>Admin Panel</span>
+                    <li class="menu-label">Superuser Area</li>
+                    <li class="menu-item {% if active_page == 'admin_users' %}active{% endif %}">
+                        <a href="{% url 'custom_admin' %}?section=users" class="menu-link">
+                            <i class="fa-solid fa-users"></i>
+                            <span>Manage Users</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'admin_restaurants' %}active{% endif %}">
+                        <a href="{% url 'custom_admin' %}?section=restaurants" class="menu-link">
+                            <i class="fa-solid fa-shop"></i>
+                            <span>Restaurants</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'admin_orders_pending' %}active{% endif %}">
+                        <a href="{% url 'custom_admin' %}?section=orders_pending" class="menu-link">
+                            <i class="fa-solid fa-bell"></i>
+                            <span>Pending Orders</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'admin_orders_preparing' %}active{% endif %}">
+                        <a href="{% url 'custom_admin' %}?section=orders_preparing" class="menu-link">
+                            <i class="fa-solid fa-fire-burner"></i>
+                            <span>Preparing Orders</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'admin_orders_out' %}active{% endif %}">
+                        <a href="{% url 'custom_admin' %}?section=orders_out" class="menu-link">
+                            <i class="fa-solid fa-motorcycle"></i>
+                            <span>Out for Delivery</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'admin_orders_delivered' %}active{% endif %}">
+                        <a href="{% url 'custom_admin' %}?section=orders_delivered" class="menu-link">
+                            <i class="fa-solid fa-check-circle"></i>
+                            <span>Delivered Orders</span>
                         </a>
                     </li>
                 {% endif %}
@@ -98,7 +138,31 @@
                     <li class="menu-item {% if active_page == 'orders' %}active{% endif %}">
                         <a href="{% url 'restaurant_orders' %}" class="menu-link">
                             <i class="fa-solid fa-receipt"></i>
-                            <span>View Orders</span>
+                            <span>Incoming Orders</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'orders_preparing' %}active{% endif %}">
+                        <a href="{% url 'restaurant_orders' %}?status=Preparing" class="menu-link">
+                            <i class="fa-solid fa-fire-burner"></i>
+                            <span>Preparing Orders</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'orders_out' %}active{% endif %}">
+                        <a href="{% url 'restaurant_orders' %}?status=Out for Delivery" class="menu-link">
+                            <i class="fa-solid fa-motorcycle"></i>
+                            <span>Out for Delivery</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'orders_completed' %}active{% endif %}">
+                        <a href="{% url 'restaurant_orders' %}?status=Completed" class="menu-link">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Completed Orders</span>
+                        </a>
+                    </li>
+                    <li class="menu-item {% if active_page == 'orders_declined' %}active{% endif %}">
+                        <a href="{% url 'restaurant_orders' %}?status=Declined" class="menu-link">
+                            <i class="fa-solid fa-circle-xmark"></i>
+                            <span>Declined Orders</span>
                         </a>
                     </li>
                     <li class="menu-item {% if active_page == 'manage_profile' %}active{% endif %}">
@@ -115,6 +179,14 @@
                         <i class="fa-solid fa-hashtag"></i>
                         <span>Social Feed</span>
                     </a>
+                </li>
+                
+                <li class="menu-label">Preferences</li>
+                <li class="menu-item">
+                    <button class="menu-link" id="theme-toggle" style="width: 100%; border: none; background: none; cursor: pointer; text-align: left;">
+                        <i class="fa-solid fa-moon" id="theme-icon"></i>
+                        <span>Toggle Theme</span>
+                    </button>
                 </li>
             </ul>
             
@@ -150,17 +222,81 @@
         {% endif %}
         
         <!-- Main Panel Content -->
-        <main class="main-content fade-in">
+        <main class="main-content fade-in {% if not user.is_authenticated %}no-sidebar{% endif %}">
             {% block content %}
             {% endblock %}
         </main>
         
     </div>
 
+    <!-- Custom Delete Modal -->
+    <div id="delete-modal" class="modal-overlay">
+        <div class="modal-content scale-in">
+            <h3 class="modal-title">Delete Post</h3>
+            <p class="modal-body">Are you sure you want to permanently delete this post? This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button id="cancel-delete" class="btn btn-secondary">Cancel</button>
+                <button id="confirm-delete" class="btn btn-danger">Delete</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Global Javascript Interactions -->
     <script>
+        // Theme Toggler
+        function initTheme() {
+            const currentTheme = localStorage.getItem('theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', currentTheme);
+            updateThemeIcon(currentTheme);
+        }
+        
+        function updateThemeIcon(theme) {
+            const icon = document.getElementById('theme-icon');
+            const globalIcon = document.getElementById('global-theme-icon');
+            
+            if (icon) {
+                if (theme === 'dark') {
+                    icon.className = 'fa-solid fa-sun';
+                } else {
+                    icon.className = 'fa-solid fa-moon';
+                }
+            }
+            if (globalIcon) {
+                if (theme === 'dark') {
+                    globalIcon.className = 'fa-solid fa-sun';
+                } else {
+                    globalIcon.className = 'fa-solid fa-moon';
+                }
+            }
+        }
+
+        initTheme();
+
         // Dismiss alert toasts after 4 seconds
         document.addEventListener('DOMContentLoaded', () => {
+            function toggleThemeFunc(e) {
+                if(e) e.preventDefault();
+                let theme = document.documentElement.getAttribute('data-theme');
+                if (theme === 'dark') {
+                    theme = 'light';
+                } else {
+                    theme = 'dark';
+                }
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+                updateThemeIcon(theme);
+            }
+            
+            const themeBtn = document.getElementById('theme-toggle');
+            if (themeBtn) {
+                themeBtn.addEventListener('click', toggleThemeFunc);
+            }
+            
+            const globalThemeBtn = document.getElementById('global-theme-toggle');
+            if (globalThemeBtn) {
+                globalThemeBtn.addEventListener('click', toggleThemeFunc);
+            }
+
             const toasts = document.querySelectorAll('.toast');
             toasts.forEach(toast => {
                 setTimeout(() => {
@@ -184,6 +320,52 @@
                     if (!sidebar.contains(e.target) && !toggleBtn.contains(e.target)) {
                         sidebar.classList.remove('open');
                     }
+                });
+            }
+
+            // Delete Modal Logic
+            const deleteForms = document.querySelectorAll('.delete-post-form');
+            const deleteModal = document.getElementById('delete-modal');
+            const cancelDeleteBtn = document.getElementById('cancel-delete');
+            const confirmDeleteBtn = document.getElementById('confirm-delete');
+            let formToSubmit = null;
+
+            if (deleteModal) {
+                deleteForms.forEach(form => {
+                    form.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        formToSubmit = form;
+                        deleteModal.style.display = 'flex';
+                    });
+                });
+
+                cancelDeleteBtn.addEventListener('click', () => {
+                    deleteModal.style.display = 'none';
+                    formToSubmit = null;
+                });
+
+                confirmDeleteBtn.addEventListener('click', () => {
+                    if (formToSubmit) {
+                        formToSubmit.submit();
+                    }
+                });
+            }
+
+            // Sidebar Collapse Logic
+            const collapseBtn = document.getElementById('sidebar-collapse-btn');
+            if (collapseBtn) {
+                if (localStorage.getItem('sidebar-collapsed') === 'true') {
+                    document.body.classList.add('sidebar-collapsed');
+                }
+                collapseBtn.addEventListener('click', () => {
+                    document.body.classList.toggle('sidebar-collapsed');
+                    localStorage.setItem('sidebar-collapsed', document.body.classList.contains('sidebar-collapsed'));
+                    
+                    // Temporarily disable hover expansion so it visually collapses even if mouse is still over it
+                    document.body.classList.add('sidebar-no-hover');
+                    setTimeout(() => {
+                        document.body.classList.remove('sidebar-no-hover');
+                    }, 500);
                 });
             }
 

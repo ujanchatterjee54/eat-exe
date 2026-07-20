@@ -189,6 +189,17 @@ def create_post(request):
 
 @login_required
 @require_POST
+def delete_post(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+    if post.author == request.user or request.user.is_superuser:
+        post.delete()
+        messages.success(request, "Post deleted successfully.")
+    else:
+        messages.error(request, "You do not have permission to delete this post.")
+    return redirect(request.META.get('HTTP_REFERER', 'social_feed'))
+
+@login_required
+@require_POST
 def like_post(request, post_id):
     """Toggle a like on a post. Handles AJAX returns or normal redirect."""
     post = get_object_or_404(Post, id=post_id)
@@ -247,10 +258,14 @@ def user_backend_post(request):
     posts = Post.objects.all().prefetch_related('comments__author', 'likes')
     post_form = PostForm()
     
+    profile = request.user.customer_profile
+    orders = Order.objects.filter(customer=profile).order_by('-created_at').prefetch_related('order_items__food_item', 'restaurant')[:10]
+    
     return render(request, 'delivery_social/customer_dashboard_post.html', {
         'posts': posts,
         'post_form': post_form,
-        'active_page': 'post_stuff'
+        'active_page': 'post_stuff',
+        'orders': orders
     })
 
 @login_required
@@ -455,6 +470,8 @@ def restaurant_backend_profile(request):
         'active_page': 'manage_profile'
     })
 
+from django.core.paginator import Paginator
+
 @login_required
 def restaurant_backend_orders(request):
     """Restaurant backend order history & management."""
@@ -462,11 +479,35 @@ def restaurant_backend_orders(request):
         return redirect('home')
         
     profile = request.user.restaurant_profile
-    orders = Order.objects.filter(restaurant=profile).order_by('-created_at').prefetch_related('order_items__food_item', 'customer')
+    status_filter = request.GET.get('status', 'Pending')
+    
+    if status_filter == 'Out for Delivery':
+        orders_qs = Order.objects.filter(restaurant=profile, status='Out for Delivery').order_by('-created_at')
+        active_page = 'orders_out'
+    elif status_filter == 'Completed':
+        orders_qs = Order.objects.filter(restaurant=profile, status__in=['Delivered', 'Cancelled']).order_by('-created_at')
+        active_page = 'orders_completed'
+    elif status_filter == 'Declined':
+        orders_qs = Order.objects.filter(restaurant=profile, status='Declined').order_by('-created_at')
+        active_page = 'orders_declined'
+    elif status_filter == 'Preparing':
+        orders_qs = Order.objects.filter(restaurant=profile, status='Preparing').order_by('-created_at')
+        active_page = 'orders_preparing'
+    else:
+        orders_qs = Order.objects.filter(restaurant=profile, status='Pending').order_by('-created_at')
+        active_page = 'orders'
+        
+    orders_qs = orders_qs.prefetch_related('order_items__food_item', 'customer')
+    
+    paginator = Paginator(orders_qs, 10)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
     
     return render(request, 'delivery_social/restaurant_dashboard_orders.html', {
-        'orders': orders,
-        'active_page': 'orders'
+        'orders': page_obj,
+        'page_obj': page_obj,
+        'active_page': active_page,
+        'status_filter': status_filter
     })
 
 @login_required
@@ -613,6 +654,40 @@ def decline_order(request, order_id):
 
 @login_required
 @require_POST
+def prepare_order(request, order_id):
+    """Mark a customer order as preparing (Restaurant action)."""
+    if not request.user.is_restaurant:
+        return HttpResponseForbidden()
+    profile = request.user.restaurant_profile
+    order = get_object_or_404(Order, id=order_id, restaurant=profile)
+    
+    if order.status == 'Pending':
+        order.status = 'Preparing'
+        order.save()
+        messages.success(request, f"Order #{order.id} is now Preparing.")
+    else:
+        messages.error(request, f"Cannot prepare Order #{order.id} in its current state.")
+        
+    return redirect('restaurant_orders')
+
+
+@login_required
+@require_POST
+def out_for_delivery_order(request, order_id):
+    """Mark a customer order as out for delivery (Restaurant action)."""
+    if not request.user.is_restaurant:
+        return HttpResponseForbidden()
+    profile = request.user.restaurant_profile
+    order = get_object_or_404(Order, id=order_id, restaurant=profile)
+    
+    order.status = 'Out for Delivery'
+    order.save()
+    messages.success(request, f"Order #{order.id} has been marked as Out for Delivery.")
+    return redirect('restaurant_orders')
+
+
+@login_required
+@require_POST
 def deliver_order(request, order_id):
     """Mark a customer order as delivered (Restaurant action)."""
     if not request.user.is_restaurant:
@@ -630,17 +705,88 @@ def custom_admin_dashboard(request):
     """Custom Administrator Dashboard for Managing Customers & Restaurants (Superuser only)."""
     if not request.user.is_superuser:
         return HttpResponseForbidden("You do not have permission to access the admin dashboard.")
-        
-    customers = User.objects.filter(is_customer=True).prefetch_related('customer_profile')
-    restaurants = User.objects.filter(is_restaurant=True).prefetch_related('restaurant_profile')
-    orders = Order.objects.all().order_by('-created_at').prefetch_related('customer', 'restaurant', 'order_items__food_item')
+    section = request.GET.get('section', 'users')
+    user_id = request.GET.get('user_id')
     
-    return render(request, 'delivery_social/admin_dashboard.html', {
+    customers = None
+    restaurants = None
+    orders = None
+    menu = None
+    target_user = None
+    active_page = 'admin_users'
+    
+    # We still need counts for the top dashboard cards
+    total_customers = User.objects.filter(is_customer=True).count()
+    total_restaurants = User.objects.filter(is_restaurant=True).count()
+    total_orders = Order.objects.count()
+
+    if section == 'users':
+        qs = User.objects.filter(is_customer=True).prefetch_related('customer_profile')
+        active_page = 'admin_users'
+    elif section == 'restaurants':
+        qs = User.objects.filter(is_restaurant=True).prefetch_related('restaurant_profile')
+        active_page = 'admin_restaurants'
+    elif section == 'user_orders' and user_id:
+        target_user = get_object_or_404(User, id=user_id, is_customer=True)
+        # We will not use pagination for these if we show three tables, or we can just pass them directly
+        qs = Order.objects.none()  # Dummy for paginator
+        active_page = 'admin_users'
+    elif section == 'restaurant_menu' and user_id:
+        target_user = get_object_or_404(User, id=user_id, is_restaurant=True)
+        qs = target_user.restaurant_profile.menu_items.all().order_by('name')
+        active_page = 'admin_restaurants'
+    elif section == 'orders_pending':
+        qs = Order.objects.filter(status='Pending').order_by('-created_at').prefetch_related('customer', 'restaurant', 'order_items__food_item')
+        active_page = 'admin_orders_pending'
+    elif section == 'orders_preparing':
+        qs = Order.objects.filter(status='Preparing').order_by('-created_at').prefetch_related('customer', 'restaurant', 'order_items__food_item')
+        active_page = 'admin_orders_preparing'
+    elif section == 'orders_out':
+        qs = Order.objects.filter(status='Out for Delivery').order_by('-created_at').prefetch_related('customer', 'restaurant', 'order_items__food_item')
+        active_page = 'admin_orders_out'
+    elif section == 'orders_delivered':
+        qs = Order.objects.filter(status='Delivered').order_by('-created_at').prefetch_related('customer', 'restaurant', 'order_items__food_item')
+        active_page = 'admin_orders_delivered'
+    else:
+        qs = User.objects.none()
+
+    paginator = Paginator(qs, 30)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    if section == 'users':
+        customers = page_obj
+    elif section == 'restaurants':
+        restaurants = page_obj
+    elif section == 'restaurant_menu':
+        menu = page_obj
+    elif section == 'user_orders' and user_id:
+        orders_pending = Order.objects.filter(customer=target_user.customer_profile, status__in=['Pending', 'Preparing']).order_by('-created_at').prefetch_related('restaurant', 'order_items__food_item')
+        orders_out = Order.objects.filter(customer=target_user.customer_profile, status='Out for Delivery').order_by('-created_at').prefetch_related('restaurant', 'order_items__food_item')
+        orders_delivered = Order.objects.filter(customer=target_user.customer_profile, status__in=['Delivered', 'Cancelled', 'Declined']).order_by('-created_at').prefetch_related('restaurant', 'order_items__food_item')
+    elif 'orders' in section:
+        orders = page_obj
+    
+    context = {
         'customers': customers,
         'restaurants': restaurants,
         'orders': orders,
-        'active_page': 'admin_dashboard'
-    })
+        'menu': menu,
+        'target_user': target_user,
+        'page_obj': page_obj,
+        'total_customers': total_customers,
+        'total_restaurants': total_restaurants,
+        'total_orders': total_orders,
+        'active_page': active_page,
+        'section': section
+    }
+    
+    if section == 'user_orders':
+        context['orders_pending'] = orders_pending
+        context['orders_out'] = orders_out
+        context['orders_delivered'] = orders_delivered
+        
+    return render(request, 'delivery_social/admin_dashboard.html', context)
 
 @login_required
 @require_POST
